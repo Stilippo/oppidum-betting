@@ -9,7 +9,7 @@ const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v19",
+  MATCHES: "oppidum_season_matches_v20",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18"
 };
 
@@ -332,8 +332,27 @@ function poissonPmf(k, lambda) {
   return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
 }
 
+// Distribuzione Binomiale Negativa (Gamma-Poisson, dispersione r) per i gol individuali nella pallanuoto:
+// cattura meglio sia le giornate a secco dei bomber sia le esplosioni da 3-5 gol
+function negBinPmf(k, lambda, r = 4.0) {
+  const n = Math.max(0, parseInt(k, 10) || 0);
+  if (lambda <= 0) return n === 0 ? 1 : 0;
+  const p = r / (r + lambda);
+  let prob = Math.pow(p, r);
+  for (let i = 1; i <= n; i++) {
+    prob = prob * ((r + i - 1) / i) * (1 - p);
+  }
+  return prob;
+}
+
 function probToOdd(prob, margin = 1.06, minOdd = 1.12, maxOdd = 25.0) {
   const safeP = Math.max(0.025, Math.min(0.92, prob));
+  const raw = 1 / (safeP * margin);
+  return Number(Math.max(minOdd, Math.min(maxOdd, raw)).toFixed(2));
+}
+
+function probToScorerOdd(prob, margin = 1.06, minOdd = 1.10, maxOdd = 99.0) {
+  const safeP = Math.max(0.004, Math.min(0.92, prob));
   const raw = 1 / (safeP * margin);
   return Number(Math.max(minOdd, Math.min(maxOdd, raw)).toFixed(2));
 }
@@ -551,33 +570,67 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.15
     !presentPlayerIds || presentPlayerIds.includes(p.id)
   );
 
+  // Calcolo peso gol basato sui GOL REALI della scorsa stagione (18 gare), ruolo in vasca e forma della nuova stagione
+  const PREV_SEASON_MATCHES = 18;
   const playerWeights = activeFieldPlayers.map(p => {
-    const totGoals = p.histGoals + (p.newSeasonGoals * 1.5);
-    const totApps = Math.max(1, p.histApps + p.newSeasonApps);
-    const goalsPerApp = totGoals / totApps;
-    const baseRate = goalsPerApp > 0 ? goalsPerApp : (p.id === "olla" ? 0.35 : 0.16);
-    return { player: p, weight: baseRate };
+    const rolePrior = p.role === "Difensore" ? 0.015 : 0.025;
+    let histWeight;
+    if (p.histGoals > 0) {
+      // Quota gol storica reale su 18 gare + piccolo prior di ruolo (mantiene ordine rigoroso sui gol della scorsa stagione)
+      histWeight = (p.histGoals / PREV_SEASON_MATCHES) + rolePrior;
+    } else if (p.id === "olla") {
+      // Nuovo innesto senza storico Oppidum: leggermente sotto chi ha segnato 1 gol la scorsa stagione
+      histWeight = 0.072;
+    } else if (p.role === "Centroboa") {
+      // Centroboa a 0 gol storici: posizione offensiva ai 2 metri
+      histWeight = 0.055;
+    } else if (p.role === "Difensore") {
+      // Difensore marcatore a 0 gol storici: quota più alta
+      histWeight = 0.036;
+    } else {
+      // Fascia a 0 gol storici
+      histWeight = 0.046;
+    }
+
+    // Aggiornamento Bayesiano con la forma della stagione in corso (più partite giocate = più peso ai gol attuali)
+    let effectiveWeight = histWeight;
+    if (p.newSeasonApps > 0) {
+      const currentRate = (p.newSeasonGoals + 0.15) / (p.newSeasonApps + 0.5);
+      const priorStrength = 6.0;
+      const seasonWeight = p.newSeasonApps * 1.6;
+      effectiveWeight = (histWeight * priorStrength + currentRate * seasonWeight) / (priorStrength + seasonWeight);
+    }
+
+    return { player: p, weight: effectiveWeight };
   });
 
   const sumWeights = playerWeights.reduce((s, x) => s + x.weight, 0) || 1;
 
   const scorerMarkets = playerWeights.map(({ player, weight }) => {
-    const playerLambda = Math.max(0.12, lambdaOppidum * (weight / sumWeights));
-    const p1Plus = 1 - Math.exp(-playerLambda);
-    const p2Plus = 1 - (poissonPmf(0, playerLambda) + poissonPmf(1, playerLambda));
-    const p3Plus = 1 - (poissonPmf(0, playerLambda) + poissonPmf(1, playerLambda) + poissonPmf(2, playerLambda));
+    const playerLambda = Math.max(0.04, lambdaOppidum * (weight / sumWeights));
+    const p0 = negBinPmf(0, playerLambda, 4.0);
+    const p1 = negBinPmf(1, playerLambda, 4.0);
+    const p2 = negBinPmf(2, playerLambda, 4.0);
+    const p1Plus = Math.max(0.005, 1 - p0);
+    const p2Plus = Math.max(0.003, 1 - (p0 + p1));
+    const p3Plus = Math.max(0.002, 1 - (p0 + p1 + p2));
+
+    const odd1Plus = probToScorerOdd(p1Plus, 1.06, 1.10, 25.00);
+    const odd2Plus = Math.max(Number((odd1Plus * 1.25).toFixed(2)), probToScorerOdd(p2Plus, 1.06, 1.40, 85.00));
+    const odd3Plus = Math.max(Number((odd2Plus * 1.30).toFixed(2)), probToScorerOdd(p3Plus, 1.05, 2.05, 99.00));
 
     return {
       playerId: player.id,
       name: player.name,
       role: player.role,
       leadership: player.leadership || "",
+      histGoals: player.histGoals,
       newSeasonGoals: player.newSeasonGoals,
       newSeasonApps: player.newSeasonApps,
       expectedGoals: Number(playerLambda.toFixed(2)),
-      odd1Plus: probToOdd(p1Plus, 1.06, 1.15, 8.50),
-      odd2Plus: probToOdd(p2Plus, 1.06, 1.50, 16.00),
-      odd3Plus: probToOdd(p3Plus, 1.05, 2.30, 25.00)
+      odd1Plus,
+      odd2Plus: Number(Math.min(99.00, odd2Plus).toFixed(2)),
+      odd3Plus: Number(Math.min(99.00, odd3Plus).toFixed(2))
     };
   }).sort((a, b) => a.odd1Plus - b.odd1Plus);
 
@@ -624,9 +677,12 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.15
     { id: "gk_assist",       label: "🚀 Assist diretto di ATZENI o FARET in controfuga", sub: "Lancio sul bomber", odd: 4.50 }
   ];
 
+  const scById = new Map(scorerMarkets.map(s => [s.playerId, s]));
+  const ollaOdd = scById.get("olla")?.odd1Plus || 9.50;
+  const pittottiOdd = scById.get("pittotti")?.odd1Plus || 12.00;
   const goliardicMarkets = [
-    { id: "gol_olla_esordio", label: "🆕 OLLA segna in questa partita!", sub: "Quota speciale nuovo innesto", odd: 2.90 },
-    { id: "gol_pittotti_gol", label: "💥 PITTOTTI sblocca il tabellino e segna!", sub: "Primo gol stagionale", odd: 4.20 },
+    { id: "gol_olla_esordio", label: "🆕 OLLA segna in questa partita!", sub: "Quota speciale nuovo innesto", odd: ollaOdd },
+    { id: "gol_pittotti_gol", label: "💥 PITTOTTI sblocca il tabellino e segna!", sub: "Primo gol stagionale", odd: pittottiOdd },
     { id: "gol_cannas_urlo",  label: "📢 Mister Chicco Cannas perde la voce entro il 2° tempo", sub: "Classico di Terramaini", odd: 1.45 },
     { id: "gol_melis_lob",    label: "🤽 MELIS segna con palombella ignorante", sub: "Tocco morbido sotto l'incrocio", odd: 2.30 },
     { id: "gol_proteste",     label: "🟥 Almeno un'espulsione per proteste in partita", sub: "Tensione agonistica in vasca", odd: 1.75 },
@@ -1011,12 +1067,20 @@ function oddButtonHtml(match, marketKey, label, sub, odd) {
   `;
 }
 
-// Calcola la quota per un numero ESATTO di gol (k >= 1, mai 0) con Poisson
+// Calcola la quota per un numero ESATTO di gol di squadra/match (k >= 1, mai 0) con Poisson
 function computeExactGoalsOdd(lambda, kGoals) {
   const k = Math.max(1, parseInt(kGoals, 10) || 1);
   const p = poissonPmf(k, lambda);
   const rawOdd = 1 / (Math.max(0.002, p) * 1.05);
-  return Number(Math.max(MIN_VALID_ODD, Math.min(35.0, rawOdd)).toFixed(2));
+  return Number(Math.max(MIN_VALID_ODD, Math.min(45.0, rawOdd)).toFixed(2));
+}
+
+// Calcola la quota per un numero ESATTO di gol di un singolo giocatore (coerente con 1+/2+/3+ via Binomiale Negativa)
+function computePlayerExactGoalsOdd(lambda, kGoals) {
+  const k = Math.max(1, parseInt(kGoals, 10) || 1);
+  const p = negBinPmf(k, lambda, 4.0);
+  const rawOdd = 1 / (Math.max(0.004, p) * 1.06);
+  return Number(Math.max(1.35, Math.min(99.0, rawOdd)).toFixed(2));
 }
 
 function updateCustomMarketSelection(key, val, matchId, playerId = null) {
@@ -1295,14 +1359,15 @@ function renderMarketsForMatch(match) {
             const disAttr = closed ? "disabled style='opacity:0.45;cursor:not-allowed;'" : "";
 
             const chosenExact = Math.max(1, parseInt(cs.playerExactGoals[sc.playerId], 10) || 1);
-            const oddExactPlayer = computeExactGoalsOdd(sc.expectedGoals || 0.45, chosenExact);
+            const oddExactPlayer = computePlayerExactGoalsOdd(sc.expectedGoals || 0.25, chosenExact);
             const selExactP = isPickSelected(match.id, `SC_EXACT_${sc.playerId}_${chosenExact}`) ? "selected" : "";
+            const histStr = typeof sc.histGoals === "number" ? ` · ${sc.histGoals} gol sc. stag.` : "";
 
             return `
               <div class="scorer-market-row">
                 <div class="scorer-info">
                   <span class="scorer-name">🤽 ${esc(sc.name)}</span>
-                  <span class="scorer-stat-pill">${esc(sc.role)} · xG ${sc.expectedGoals}</span>
+                  <span class="scorer-stat-pill">${esc(sc.role)}${histStr} · xG ${sc.expectedGoals}</span>
                 </div>
                 <div style="font-size:0.68rem;color:var(--text-muted);font-weight:700;">Almeno N Gol (1+ / 2+ / 3+):</div>
                 <div class="scorer-odds-mini">
