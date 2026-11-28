@@ -9,7 +9,7 @@ const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v24",
+  MATCHES: "oppidum_season_matches_v25",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18"
 };
 
@@ -46,12 +46,12 @@ const HISTORICAL_AI_REFERENCE = {
     "ANACONDA PALLANUOTO":     { gf: 204, ga: 210, note: "Incontro equilibrato e combattuto su ogni pallone" },
     "Imperium":                { gf: 179, ga: 220, note: "Match importante contro la formazione laziale" },
     "Promogest Quartu SE":     { gf: 172, ga: 285, note: "Derby sardo · Sfida sentita in vasca" },
-    "LAZIO PALLANUOTO":        { gf: 180, ga: 212, note: "Neopromossa dalla Serie D/Promozione (1ª Gir. A · 66 GF / 41 GS) · Sfida aperta" },
+    "LAZIO PALLANUOTO":        { gf: 192, ga: 205, note: "Neopromossa Serie D (2ª Play Off · 12 pt · 81 GF / 57 GS)" },
     "CENTUMCELLAE PALLANUOTO": { gf: 175, ga: 220, prevPts: 18, note: "7ª Girone 6 (18 pt · 175 GF / 220 GS) · Sfida alla portata" },
     "ZERO9 TEAM":              { gf: 246, ga: 174, prevPts: 48, note: "1ª Girone 6 (48 pt · 246 GF / 174 GS · Play Off) · Corazzata" },
     "VILLA AURELIA S.C.":      { gf: 193, ga: 228, prevPts: 17, note: "8ª Girone 6 (17 pt · 193 GF / 228 GS) · Scontro diretto" },
     "ANTARES N e PN LATINA":   { gf: 260, ga: 221, prevPts: 42, note: "3ª Girone 6 (42 pt · 260 GF / 221 GS) · Attacco super prolifico" },
-    "BABEL":                   { gf: 168, ga: 236, note: "Neopromossa dalla Serie D/Promozione (3ª Gir. A · 56 GF / 56 GS) · Occasione d'oro" },
+    "BABEL":                   { gf: 190, ga: 214, note: "Neopromossa Serie D (1ª Play Off · 12 pt · 78 GF / 57 GS)" },
     "AQUADEMIA":               { gf: 213, ga: 195, prevPts: 30, note: "4ª Girone 6 (30 pt · 213 GF / 195 GS) · Squadra solida" },
     "Oppidum S. Cagliari":     { gf: 149, ga: 247, note: "Oppidum Sport Cagliari · Piscina Terramaini" },
     "OPPIDUM SPORT CAGLIARI":  { gf: 149, ga: 247, note: "Oppidum Sport Cagliari · Piscina Terramaini" }
