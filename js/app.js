@@ -9,7 +9,7 @@ const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v22",
+  MATCHES: "oppidum_season_matches_v23",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18"
 };
 
@@ -47,12 +47,12 @@ const HISTORICAL_AI_REFERENCE = {
     "Imperium":                { gf: 179, ga: 220, note: "Match importante contro la formazione laziale" },
     "Promogest Quartu SE":     { gf: 172, ga: 285, note: "Derby sardo · Sfida sentita in vasca" },
     "LAZIO PALLANUOTO":        { gf: 215, ga: 192, note: "Formazione capitolina storica e organizzata" },
-    "CENTUMCELLAE PALLANUOTO": { gf: 184, ga: 222, prevPts: 18, note: "7ª Girone 6 scorsa stag. (18 pt) · Sfida alla portata" },
-    "ZERO9 TEAM":              { gf: 270, ga: 160, prevPts: 48, note: "1ª Girone 6 scorsa stag. (48 pt · Play Off) · Corazzata del girone" },
-    "VILLA AURELIA S.C.":      { gf: 178, ga: 228, prevPts: 17, note: "8ª Girone 6 scorsa stag. (17 pt) · Scontro diretto salvezza" },
-    "ANTARES N e PN LATINA":   { gf: 252, ga: 174, prevPts: 42, note: "3ª Girone 6 scorsa stag. (42 pt) · Squadra di vertice" },
+    "CENTUMCELLAE PALLANUOTO": { gf: 175, ga: 220, prevPts: 18, note: "7ª Girone 6 (18 pt · 175 GF / 220 GS) · Sfida alla portata" },
+    "ZERO9 TEAM":              { gf: 246, ga: 174, prevPts: 48, note: "1ª Girone 6 (48 pt · 246 GF / 174 GS · Play Off) · Corazzata" },
+    "VILLA AURELIA S.C.":      { gf: 193, ga: 228, prevPts: 17, note: "8ª Girone 6 (17 pt · 193 GF / 228 GS) · Scontro diretto" },
+    "ANTARES N e PN LATINA":   { gf: 260, ga: 221, prevPts: 42, note: "3ª Girone 6 (42 pt · 260 GF / 221 GS) · Attacco super prolifico" },
     "BABEL":                   { gf: 195, ga: 208, note: "Partita aperta contro il club romano" },
-    "AQUADEMIA":               { gf: 218, ga: 195, prevPts: 30, note: "4ª Girone 6 scorsa stag. (30 pt) · Fascia medio-alta" },
+    "AQUADEMIA":               { gf: 213, ga: 195, prevPts: 30, note: "4ª Girone 6 (30 pt · 213 GF / 195 GS) · Squadra solida" },
     "Oppidum S. Cagliari":     { gf: 149, ga: 247, note: "Oppidum Sport Cagliari · Piscina Terramaini" },
     "OPPIDUM SPORT CAGLIARI":  { gf: 149, ga: 247, note: "Oppidum Sport Cagliari · Piscina Terramaini" }
   },
