@@ -9,7 +9,7 @@ const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v25",
+  MATCHES: "oppidum_season_matches_v26",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18"
 };
 
@@ -749,40 +749,34 @@ function getSeasonMatches() {
     } catch (e) {}
   }
   const allIds = getAllRosterIds();
-  const exampleMatches = [
-    {
-      id: "ex_match_1",
-      matchday: 1,
-      title: "1ª Giornata — Girone 6 (C.R. Sardegna)",
-      date: "Sabato 28 Nov 2026 · Ore 15:00",
-      kickoffIso: "2026-11-28T15:00:00+01:00",
-      opponent: "ANACONDA PALLANUOTO",
-      isHome: true,
-      boostOppidum: 1.05,
-      status: "open",
-      scoreUs: null,
-      scoreThem: null,
-      presentPlayerIds: [...allIds],
-      playerGoals: {},
-      analysis: generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.05, allIds)
-    },
-    {
-      id: "ex_match_2",
-      matchday: 2,
-      title: "2ª Giornata — Girone 6 (C.R. Sardegna)",
-      date: "Sabato 5 Dic 2026 · Ore 16:30",
-      kickoffIso: "2026-12-05T16:30:00+01:00",
-      opponent: "R.N. CAGLIARI",
-      isHome: true,
-      boostOppidum: 1.05,
-      status: "open",
-      scoreUs: null,
-      scoreThem: null,
-      presentPlayerIds: [...allIds],
-      playerGoals: {},
-      analysis: generateAiOddsForMatch("R.N. CAGLIARI", true, 1.05, allIds)
-    }
+  const previewOpponents = [
+    "ANACONDA PALLANUOTO",
+    "R.N. CAGLIARI",
+    "BABEL",
+    "CENTUMCELLAE PALLANUOTO",
+    "VILLA AURELIA S.C.",
+    "LAZIO PALLANUOTO",
+    "AQUADEMIA",
+    "ANTARES N e PN LATINA",
+    "ZERO9 TEAM"
   ];
+  const exampleMatches = previewOpponents.map((opponent, idx) => ({
+    id: `ex_match_${idx + 1}`,
+    matchday: idx + 1,
+    isPreview: true,
+    title: `Anteprima Girone 6 · In attesa calendario`,
+    date: "Calendario ufficiale FIN non ancora pubblicato",
+    kickoffIso: `2027-01-${String(16 + Math.min(idx, 14)).padStart(2, "0")}T16:00:00+01:00`,
+    opponent,
+    isHome: true,
+    boostOppidum: 1.05,
+    status: "open",
+    scoreUs: null,
+    scoreThem: null,
+    presentPlayerIds: [...allIds],
+    playerGoals: {},
+    analysis: generateAiOddsForMatch(opponent, true, 1.05, allIds)
+  }));
   localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(exampleMatches));
   return exampleMatches;
 }
@@ -989,9 +983,16 @@ function renderBettingTab() {
     <div class="fm-top">
       <span>🏆 ${esc(activeMatch.title)}</span>
       <span id="liveKickoffBanner" style="color:${closed ? '#f87171' : 'var(--gold)'};font-weight:700;">
-        ${formatKickoffCountdown(activeMatch.kickoffIso)}
+        ${activeMatch.isPreview ? "🗓️ In attesa del calendario ufficiale FIN" : formatKickoffCountdown(activeMatch.kickoffIso)}
       </span>
     </div>
+    ${activeMatch.isPreview ? `
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="togglePreviewHomeAway('${jsStr(activeMatch.id)}')">
+          🔄 Simula ${activeMatch.isHome ? "in Trasferta ✈️" : "in Casa (Terramaini) 🏠"}
+        </button>
+      </div>
+    ` : ""}
     <div class="fm-teams">
       <div>
         <div class="fm-team-name">${esc(homeName)}</div>
@@ -1032,13 +1033,28 @@ setInterval(() => {
   const openMatches = getSeasonMatches().filter(m => m.status === "open");
   const activeMatch = openMatches.find(m => m.id === appState.selectedMatchId) || openMatches[0];
   if (activeMatch) {
-    banner.textContent = formatKickoffCountdown(activeMatch.kickoffIso);
+    banner.textContent = activeMatch.isPreview
+      ? "🗓️ In attesa del calendario ufficiale FIN"
+      : formatKickoffCountdown(activeMatch.kickoffIso);
   }
 }, 1000);
 
 function selectMatch(matchId) {
   appState.selectedMatchId = matchId;
   renderBettingTab();
+}
+
+function togglePreviewHomeAway(matchId) {
+  const matches = getSeasonMatches();
+  const m = matches.find(x => x.id === matchId);
+  if (!m || !m.isPreview) return;
+  m.isHome = !m.isHome;
+  m.analysis = generateAiOddsForMatch(m.opponent, m.isHome, m.boostOppidum || 1.05, m.presentPlayerIds || getAllRosterIds());
+  // Rimuove eventuali selezioni in schedina legate a questa partita di prova perché Casa/Trasferta si sono invertite
+  appState.betSlip = appState.betSlip.filter(i => i.matchId !== matchId);
+  saveSeasonMatches(matches);
+  renderBettingTab();
+  renderBetSlip();
 }
 
 function setMarketCategory(cat) {
