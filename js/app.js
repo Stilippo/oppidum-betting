@@ -9,7 +9,7 @@ const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v20",
+  MATCHES: "oppidum_season_matches_v21",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18"
 };
 
@@ -419,25 +419,31 @@ function computeNewSeasonPlayerStats(matchesOverride = null) {
   });
 }
 
-function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.15, presentPlayerIds = null) {
+function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05, presentPlayerIds = null) {
   const refTeams = HISTORICAL_AI_REFERENCE.teamsStrength;
   const oppRef = refTeams[opponentName];
-  const avgLeagueGoals = 11.8;
+  const avgLeagueGoals = 11.5;
 
-  let lambdaOppidum = 9.6;
-  let lambdaOpponent = 11.2;
+  // Baseline reale Oppidum (scorsa stagione: 149 GF / 18 = 8.28 gol fatti, 247 GA / 18 = 13.72 gol subiti)
+  const oppidumBaseAtk = 8.28;
+  const oppidumBaseConceded = 12.2;
+
+  let lambdaOppidum = oppidumBaseAtk * boostOppidum;
+  let lambdaOpponent = oppidumBaseConceded;
 
   if (oppRef) {
+    // Forza offensiva e permeabilità difensiva dell'avversario rispetto alla media del girone
     const rivalAtk = (oppRef.gf / 18) / avgLeagueGoals;
     const rivalDef = (oppRef.ga / 18) / avgLeagueGoals;
-    lambdaOppidum = (9.4 * rivalDef) * (isHome ? 1.10 : 0.94) * boostOppidum;
-    lambdaOpponent = (11.2 * rivalAtk * 0.94) * (isHome ? 0.92 : 1.07);
+    // Fattore campo: in casa (Terramaini) Oppidum segna di più e subisce meno; in trasferta il contrario
+    lambdaOppidum = (oppidumBaseAtk * rivalDef) * (isHome ? 1.08 : 0.92) * boostOppidum;
+    lambdaOpponent = (oppidumBaseConceded * rivalAtk) * (isHome ? 0.93 : 1.07);
   } else {
-    lambdaOppidum = (isHome ? 10.4 : 9.2) * boostOppidum;
-    lambdaOpponent = isHome ? 9.8 : 11.0;
+    lambdaOppidum = (isHome ? 8.9 : 7.6) * boostOppidum;
+    lambdaOpponent = isHome ? 11.2 : 12.8;
   }
 
-  lambdaOppidum = Math.max(6.0, Math.min(16.5, lambdaOppidum));
+  lambdaOppidum = Math.max(5.2, Math.min(15.5, lambdaOppidum));
   lambdaOpponent = Math.max(6.0, Math.min(17.5, lambdaOpponent));
 
   let pOppWin = 0, pDraw = 0, pRivWin = 0;
@@ -752,13 +758,13 @@ function getSeasonMatches() {
       kickoffIso: "2026-11-28T15:00:00+01:00",
       opponent: "ANACONDA PALLANUOTO",
       isHome: true,
-      boostOppidum: 1.15,
+      boostOppidum: 1.05,
       status: "open",
       scoreUs: null,
       scoreThem: null,
       presentPlayerIds: [...allIds],
       playerGoals: {},
-      analysis: generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.15, allIds)
+      analysis: generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.05, allIds)
     },
     {
       id: "ex_match_2",
@@ -768,13 +774,13 @@ function getSeasonMatches() {
       kickoffIso: "2026-12-05T16:30:00+01:00",
       opponent: "R.N. CAGLIARI",
       isHome: true,
-      boostOppidum: 1.15,
+      boostOppidum: 1.05,
       status: "open",
       scoreUs: null,
       scoreThem: null,
       presentPlayerIds: [...allIds],
       playerGoals: {},
-      analysis: generateAiOddsForMatch("R.N. CAGLIARI", true, 1.15, allIds)
+      analysis: generateAiOddsForMatch("R.N. CAGLIARI", true, 1.05, allIds)
     }
   ];
   localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(exampleMatches));
@@ -2190,7 +2196,7 @@ function renderRosterAndPresenzeTab() {
   }
 
   // 3. Tabella Completa Statistiche Giocatori + Schede Giocatori
-  const referenceOdds = generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.15, getAllRosterIds());
+  const referenceOdds = generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.05, getAllRosterIds());
   const scorerMap = new Map(referenceOdds.scorerMarkets.map(s => [s.playerId, s]));
   const exclMap = new Map((referenceOdds.exclusionMarkets || []).map(e => [e.playerId, e]));
 
