@@ -340,6 +340,7 @@ function renderQuickLoginUsersList() {
 function renderAuthHeader() {
   const user = getCurrentUser();
   const container = document.getElementById("authUserWidget");
+  const heroCta = document.getElementById("heroPrimaryCta");
   if (!container) return;
 
   if (!user) {
@@ -349,6 +350,10 @@ function renderAuthHeader() {
         <span>Accedi</span>
       </button>
     `;
+    if (heroCta) {
+      heroCta.innerHTML = `${uiIcon("login")}<span>Accedi e gioca</span>`;
+      heroCta.setAttribute("onclick", "openLoginModal()");
+    }
   } else {
     container.innerHTML = `
       <div class="wallet-bar">
@@ -357,6 +362,10 @@ function renderAuthHeader() {
         <button type="button" class="btn-icon-sm" onclick="openLoginModal()" title="Cambia profilo">Cambia</button>
       </div>
     `;
+    if (heroCta) {
+      heroCta.innerHTML = `${uiIcon("ticket")}<span>Apri le quote</span>`;
+      heroCta.setAttribute("onclick", "scrollToPalinsesto()");
+    }
   }
 }
 
@@ -953,7 +962,7 @@ function switchTab(tabId) {
       sidebar.style.display = showSidebar ? "block" : "none";
     }
   }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 function scrollToPalinsesto() {
@@ -1409,7 +1418,7 @@ function renderMarketsForMatch(match) {
           <span class="market-badge">Scarto negativo o vantaggio positivo</span>
         </div>
 
-        <div class="odds-grid two-cols">
+        <div class="handicap-grid">
           <!-- Handicap Squadra Casa -->
           <div class="sub-market-card">
             <div class="selector-row">
@@ -2147,16 +2156,16 @@ function renderLeaderboardTab() {
   // Barra filtro Giornata per Giornata
   const activeFilter = appState.selectedHistoryMatchday;
   const filterBarHtml = `
-    <div class="market-category-tabs">
+    <div class="matchday-filter-bar">
       <button type="button" class="market-cat-btn ${activeFilter === 'ALL' ? 'active' : ''}" onclick="setHistoryMatchdayFilter('ALL')">
         ${uiIcon("calendar", "ui-icon-sm")}
-        <span>Tutte le giornate (${slips.length})</span>
+        <span>Tutte (${slips.length})</span>
       </button>
       ${allMatchdays.map(md => {
         const count = slips.filter(s => Number(s.matchday || 1) === md).length;
         return `
           <button type="button" class="market-cat-btn ${Number(activeFilter) === md ? 'active' : ''}" onclick="setHistoryMatchdayFilter(${md})">
-            <span>${md}ª Giornata (${count})</span>
+            <span>${md}ª (${count})</span>
           </button>
         `;
       }).join("")}
@@ -2322,14 +2331,14 @@ function renderRosterAndPresenzeTab() {
           <td class="hide-mobile"><strong>${idx + 1}</strong></td>
           <td><strong>${esc(p.name)}</strong>${capBadge}</td>
           <td><span class="badge ${p.isGk ? 'badge-gk' : 'badge-active'}">${esc(p.role)}</span></td>
-          <td class="num-col">${p.newSeasonApps}</td>
+          <td class="num-col hide-mobile">${p.newSeasonApps}</td>
           <td class="num-col"><span class="val-credits">${p.newSeasonGoals}</span></td>
           <td>
             <span class="val-neg">${p.newSeasonFouls || 0} falli</span>
             ${p.newSeasonOuts ? `<span class="badge badge-lost" style="margin-left:4px;">${p.newSeasonOuts} Out</span>` : ""}
             ${foulLogStr}
           </td>
-          <td class="num-col">
+          <td class="num-col hide-mobile">
             ${p.isGk ? "—" : `<strong>${p.histGoals}</strong> gol`}
           </td>
           <td class="hide-mobile" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--cobalt);font-size:0.8rem;">${baseOddStr}</td>

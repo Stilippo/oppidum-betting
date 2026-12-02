@@ -6,11 +6,13 @@
   <title>OPPIDUM BET — Serie C Girone 6 | Oppidum Sport Cagliari ASD</title>
   <meta name="description" content="Portale pronostici e quote statistiche per la stagione di Serie C Girone 6 dell'Oppidum Sport Cagliari ASD." />
   <meta name="theme-color" content="#0B1A33" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
   <link rel="icon" href="images/logo.png" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261202-3" />
 </head>
 <body>
   <a href="#mainWorkspace" class="skip-link">Vai al contenuto principale</a>
@@ -74,7 +76,7 @@
             Entra con il tuo nome, ricevi <strong>100 crediti virtuali</strong> e gioca sulle quote calcolate dallo storico della squadra. Ogni schedina si blocca in automatico al fischio d'inizio.
           </p>
           <div class="hero-actions">
-            <button type="button" class="btn btn-accent" onclick="openLoginModal()">
+            <button type="button" id="heroPrimaryCta" class="btn btn-accent" onclick="openLoginModal()">
               <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
               <span>Accedi e gioca</span>
             </button>
@@ -287,10 +289,10 @@
                   <th class="hide-mobile">#</th>
                   <th>Giocatore</th>
                   <th>Ruolo</th>
-                  <th class="num-col">Pres.</th>
+                  <th class="num-col hide-mobile">Pres.</th>
                   <th class="num-col">Gol</th>
-                  <th>Falli stag.</th>
-                  <th class="num-col">Storico gol</th>
+                  <th>Falli</th>
+                  <th class="num-col hide-mobile">Storico gol</th>
                   <th class="hide-mobile">Quote base</th>
                 </tr>
               </thead>
@@ -308,17 +310,19 @@
     <!-- RIGHT SIDEBAR / MOBILE BOTTOM SHEET: SCHEDINA INTERATTIVA -->
     <aside class="betslip-sidebar" id="betslipSidebar" aria-label="La tua schedina" onclick="if(event.target===this) closeMobileBetSlip()">
       <div class="betslip-card">
-        <div class="betslip-handle" aria-hidden="true"></div>
-        <div class="betslip-header">
-          <div class="betslip-title">
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
-            <span>La tua schedina</span>
-            <span class="betslip-count" id="betslipCount" aria-live="polite">0</span>
+        <div class="betslip-header-wrap">
+          <div class="betslip-handle" aria-hidden="true"></div>
+          <div class="betslip-header">
+            <div class="betslip-title">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+              <span>La tua schedina</span>
+              <span class="betslip-count" id="betslipCount" aria-live="polite">0</span>
+            </div>
+            <button type="button" class="betslip-close-mobile" onclick="closeMobileBetSlip()" aria-label="Chiudi schedina">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+              <span>Chiudi</span>
+            </button>
           </div>
-          <button type="button" class="betslip-close-mobile" onclick="closeMobileBetSlip()" aria-label="Chiudi schedina">
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
-            <span>Chiudi</span>
-          </button>
         </div>
         <div class="betslip-body-wrap" id="betslipBody"></div>
       </div>
@@ -406,6 +410,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=20261202-3"></script>
 </body>
 </html>

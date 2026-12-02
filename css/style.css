@@ -1001,6 +1001,29 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.handicap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.handicap-grid .sub-market-card {
+  margin-bottom: 0;
+}
+
+.matchday-filter-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.matchday-filter-bar::-webkit-scrollbar {
+  height: 4px;
+}
+
 .odds-grid.scorers-grid {
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
@@ -1288,18 +1311,21 @@ body {
   box-shadow: var(--shadow-md);
 }
 
+.betslip-header-wrap {
+  background: var(--ink);
+  color: #ffffff;
+  border-bottom: 3px solid var(--mikasa);
+}
+
 .betslip-handle {
   display: none;
 }
 
 .betslip-header {
-  background: var(--ink);
-  color: #ffffff;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 16px 18px;
-  border-bottom: 3px solid var(--mikasa);
 }
 
 .betslip-title {
@@ -1676,7 +1702,7 @@ textarea:focus {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 35%;
+  object-position: center 15%;
   display: block;
 }
 
@@ -1799,6 +1825,7 @@ th {
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .badge-gk {
@@ -2140,9 +2167,15 @@ th {
 }
 
 .quick-users-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.quick-users-list .btn {
+  width: 100%;
+  justify-content: space-between;
+  padding: 8px 10px;
 }
 
 .quick-user-credits {
@@ -2336,36 +2369,49 @@ th {
     font-size: 0.7rem;
   }
 
-  /* Hero mobile */
+  /* Hero mobile — compatto e immediato */
   .hero-banner {
-    margin-top: 12px;
+    margin-top: 10px;
   }
 
   .hero-stage {
-    min-height: 330px;
+    min-height: 250px;
   }
 
   .hero-photo {
-    object-position: 62% 35%;
+    object-position: 62% 32%;
   }
 
   .hero-scrim {
     background:
-      linear-gradient(180deg, rgba(7, 18, 38, 0.56) 0%, rgba(7, 18, 38, 0.88) 55%, rgba(7, 18, 38, 0.96) 100%);
+      linear-gradient(180deg, rgba(7, 18, 38, 0.54) 0%, rgba(7, 18, 38, 0.86) 58%, rgba(7, 18, 38, 0.96) 100%);
   }
 
   .hero-content {
-    padding: 24px 20px 20px;
-    gap: 20px;
+    padding: 18px 16px 16px;
+    gap: 14px;
+  }
+
+  .hero-kicker {
+    font-size: 0.74rem;
+    margin-bottom: 8px;
+    align-items: flex-start;
+  }
+
+  .kicker-dot {
+    margin-top: 5px;
   }
 
   .hero-lead h1 {
-    font-size: 2rem;
+    font-size: 1.72rem;
+    line-height: 1.05;
+    margin-bottom: 8px;
   }
 
   .hero-copy {
-    font-size: 0.88rem;
-    margin-bottom: 16px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    margin-bottom: 14px;
   }
 
   .hero-actions {
@@ -2376,40 +2422,55 @@ th {
 
   .hero-actions .btn {
     width: 100%;
-    padding: 10px 12px;
-    font-size: 0.84rem;
+    padding: 9px 10px;
+    min-height: 42px;
+    font-size: 0.8rem;
   }
 
   .hero-strip {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding-top: 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 12px;
   }
 
   .hero-stat {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 
   .hero-stat-val {
-    font-size: 1.12rem;
+    font-size: 0.98rem;
+  }
+
+  .hero-stat-lbl {
+    font-size: 0.67rem;
+    line-height: 1.25;
   }
 
   /* Workspace single column */
   .app-container {
     grid-template-columns: 1fr;
-    margin: 16px auto 32px;
-    gap: 16px;
+    margin: 14px auto 28px;
+    gap: 14px;
   }
 
   .panel-card {
-    padding: 16px;
+    padding: 14px;
+    border-radius: var(--radius-md);
+  }
+
+  .panel-header {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
   }
 
   .panel-title {
-    font-size: 1.38rem;
+    font-size: 1.32rem;
+  }
+
+  .panel-sub {
+    font-size: 0.8rem;
   }
 
   .match-selector-bar {
@@ -2421,53 +2482,115 @@ th {
   }
 
   .match-pill {
-    min-width: 248px;
-    max-width: 82vw;
-    width: auto;
+    flex: 0 0 242px;
+    min-width: 242px;
+    max-width: 242px;
+    padding: 10px 12px;
+  }
+
+  .match-pill .mp-teams {
+    font-size: 1.04rem;
   }
 
   .featured-match {
-    padding: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
   }
 
   .fm-top {
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 5px;
+    font-size: 0.76rem;
+    margin-bottom: 12px;
   }
 
   .fm-teams {
     gap: 8px;
-    padding: 8px 0 14px;
+    padding: 6px 0 12px;
   }
 
   .fm-team-name {
-    font-size: 1.18rem;
-    word-break: break-word;
+    font-size: 1.1rem;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  .fm-team-sub {
+    font-size: 0.7rem;
   }
 
   .fm-vs {
-    padding: 4px 10px;
-    font-size: 0.86rem;
+    padding: 4px 9px;
+    font-size: 0.82rem;
+  }
+
+  .ai-oracle-box {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .ai-oracle-header {
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+
+  .ai-oracle-xg {
+    font-size: 0.76rem;
+  }
+
+  .ai-prob-legend {
+    font-size: 0.72rem;
+    gap: 6px 12px;
   }
 
   .market-category-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
     overflow-x: visible;
     padding-bottom: 0;
+    margin-bottom: 14px;
   }
 
   .market-cat-btn {
     justify-content: center;
-    padding: 9px 10px;
-    font-size: 0.8rem;
+    padding: 8px 10px;
+    min-height: 40px;
+    font-size: 0.78rem;
+  }
+
+  .matchday-filter-bar {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .matchday-filter-bar .market-cat-btn {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    min-height: 36px;
+    font-size: 0.76rem;
   }
 
   .market-block {
-    padding: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
   }
 
+  .market-block-header {
+    margin-bottom: 10px;
+  }
+
+  .market-block-title {
+    font-size: 1.12rem;
+  }
+
+  .market-badge {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+  }
+
+  /* 1X2 e Doppia Chance sempre 3 colonne pulite anche su 360px/375px */
   .odds-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
@@ -2476,32 +2599,59 @@ th {
   .odds-grid .odd-btn {
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     text-align: center;
-    padding: 9px 6px;
-    gap: 5px;
-    min-height: 58px;
+    padding: 8px 5px;
+    gap: 6px;
+    min-height: 62px;
   }
 
   .odds-grid .odd-label {
-    font-size: 0.75rem;
-    word-break: break-word;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  .odds-grid .odd-val {
+    font-size: 0.98rem;
+    padding: 3px 8px;
   }
 
   .odds-grid .odd-sub {
     display: none;
   }
 
+  /* Over/Under 2 colonne: label pulita sopra la quota, mai parole spezzate */
   .odds-grid.two-cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
   .odds-grid.two-cols .odd-btn {
-    flex-direction: row;
-    justify-content: space-between;
-    text-align: left;
-    padding: 10px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 8px;
+    gap: 5px;
+    min-height: 64px;
+  }
+
+  .odds-grid.two-cols .odd-label {
+    font-size: 0.8rem;
+    word-break: normal;
+  }
+
+  .odds-grid.two-cols .odd-sub {
+    display: block;
+    font-size: 0.68rem;
+  }
+
+  /* Handicap sempre in colonna singola su mobile */
+  .handicap-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .odds-grid.list-mobile {
@@ -2510,9 +2660,15 @@ th {
 
   .odds-grid.list-mobile .odd-btn {
     flex-direction: row;
+    align-items: center;
     justify-content: space-between;
     text-align: left;
     padding: 11px 12px;
+    min-height: 54px;
+  }
+
+  .odds-grid.list-mobile .odd-label {
+    font-size: 0.82rem;
   }
 
   .odds-grid.list-mobile .odd-sub {
@@ -2523,14 +2679,21 @@ th {
     grid-template-columns: 1fr;
   }
 
+  .sub-market-card {
+    padding: 11px;
+  }
+
   .selector-row {
     flex-direction: column;
     align-items: stretch;
+    gap: 6px;
   }
 
   .market-select {
     width: 100%;
     max-width: 100%;
+    font-size: 0.82rem;
+    padding: 8px 10px;
   }
 
   .club-editorial-card {
@@ -2538,20 +2701,24 @@ th {
   }
 
   .club-editorial-media {
-    height: 190px;
+    height: 185px;
   }
 
   .club-editorial-body {
-    padding: 18px;
+    padding: 16px;
   }
 
   table {
-    font-size: 0.8rem;
+    font-size: 0.79rem;
   }
 
   th, td {
-    padding: 9px 8px;
+    padding: 9px 7px;
     white-space: normal;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
   }
 
   .calendar-phases {
@@ -2562,7 +2729,7 @@ th {
     grid-template-columns: 1fr;
   }
 
-  /* Mobile BetSlip Bottom Sheet Drawer (iOS drawer curve, interruptible) */
+  /* Mobile BetSlip Bottom Sheet Drawer (iOS drawer curve, seamless dark top) */
   .betslip-sidebar {
     position: fixed;
     inset: 0;
@@ -2588,8 +2755,8 @@ th {
     width: 100%;
     max-height: 86vh;
     overflow-y: auto;
-    border-radius: 18px 18px 0 0;
-    border-bottom: none;
+    border: none;
+    border-radius: 20px 20px 0 0;
     transform: translateY(100%);
     transition: transform var(--dur-drawer) var(--ease-drawer);
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -2599,19 +2766,21 @@ th {
     transform: translateY(0);
   }
 
+  .betslip-header-wrap {
+    padding-top: 8px;
+  }
+
   .betslip-handle {
     display: block;
     width: 40px;
     height: 4px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.3);
-    margin: 8px auto 0;
-    position: relative;
-    z-index: 2;
+    background: rgba(255, 255, 255, 0.32);
+    margin: 0 auto 4px;
   }
 
   .betslip-header {
-    padding-top: 10px;
+    padding: 10px 16px 14px;
   }
 
   .betslip-close-mobile {
@@ -2699,14 +2868,14 @@ th {
   }
 }
 
-/* Narrow phones (320px - 390px) */
-@media (max-width: 400px) {
+/* Very narrow phones (<= 350px) */
+@media (max-width: 350px) {
   .hero-actions {
     grid-template-columns: 1fr;
   }
 
-  .odds-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .quick-users-list {
+    grid-template-columns: 1fr;
   }
 }
 
