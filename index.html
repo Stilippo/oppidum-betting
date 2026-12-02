@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>OPPIDUM BET — Serie C Girone 6 | Oppidum Sport Cagliari ASD</title>
   <meta name="description" content="Portale pronostici e quote statistiche per la stagione di Serie C Girone 6 dell'Oppidum Sport Cagliari ASD." />
-  <meta name="theme-color" content="#0B1A33" id="themeColorMeta" />
+  <meta name="theme-color" content="#FFFFFF" id="themeColorMeta" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <link rel="icon" href="images/logo.png" type="image/png" />
@@ -17,30 +17,26 @@
         var theme = (saved === "light" || saved === "dark") ? saved : (prefersDark ? "dark" : "light");
         document.documentElement.setAttribute("data-theme", theme);
         var meta = document.getElementById("themeColorMeta");
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#08111F" : "#FFFFFF");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#0B0E14" : "#FFFFFF");
       } catch (e) {}
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202-4" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261202-5" />
 </head>
 <body>
   <a href="#mainWorkspace" class="skip-link">Vai al contenuto principale</a>
 
   <!-- TOP NAVBAR -->
   <header class="topbar">
-    <div class="topbar-accent" aria-hidden="true"></div>
     <div class="topbar-inner">
       <a href="#top" class="brand" onclick="switchTab('betting'); return false;">
-        <img src="images/logo.png" alt="Oppidum Sport Cagliari" class="brand-logo" width="64" height="40" />
+        <img src="images/logo.png" alt="Oppidum Sport Cagliari" class="brand-logo" width="60" height="36" />
         <div class="brand-text">
-          <div class="brand-name">
-            <span>OPPIDUM BET</span>
-            <span class="brand-badge">Serie C</span>
-          </div>
-          <div class="brand-sub">Oppidum Sport Cagliari, Girone 6</div>
+          <div class="brand-name">OPPIDUM BET</div>
+          <div class="brand-sub">Oppidum Sport Cagliari, Serie C</div>
         </div>
       </a>
 
@@ -51,11 +47,11 @@
         </button>
         <button type="button" class="nav-tab" data-tab="leaderboard" onclick="switchTab('leaderboard')">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-          <span>Classifica scommettitori</span>
+          <span>Classifica</span>
         </button>
         <button type="button" class="nav-tab" data-tab="roster" onclick="switchTab('roster')">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Girone, calendario e rosa</span>
+          <span>Girone e rosa</span>
         </button>
       </nav>
 
@@ -70,9 +66,9 @@
     </div>
   </header>
 
-  <!-- HERO EDITORIAL MATCHDAY STAGE -->
-  <section class="hero-banner" id="top" data-enter>
-    <div class="hero-stage">
+  <!-- FULL-BLEED EDITORIAL SCENE HERO (PISCINA TERRAMAINI) -->
+  <section class="hero-scene" id="top" data-enter>
+    <div class="hero-media" aria-hidden="true">
       <img
         src="images/foto_pallanuoto_2.jpg"
         alt="La squadra Oppidum Sport Cagliari a bordo vasca nella piscina di Terramaini"
@@ -81,48 +77,30 @@
         height="1067"
         fetchpriority="high"
       />
-      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-scrim"></div>
+      <div class="hero-bottom-fade"></div>
+    </div>
 
-      <div class="hero-content">
-        <div class="hero-lead">
-          <div class="hero-kicker">
-            <span class="kicker-dot" aria-hidden="true"></span>
-            <span>Serie C Maschile, Girone 6 — Piscina Terramaini</span>
-          </div>
-          <h1>Pronostici di squadra per la stagione dell'Oppidum Cagliari</h1>
-          <p class="hero-copy">
-            Entra con il tuo nome, ricevi <strong>100 crediti virtuali</strong> e gioca sulle quote calcolate dallo storico della squadra. Ogni schedina si blocca in automatico al fischio d'inizio.
-          </p>
-          <div class="hero-actions">
-            <button type="button" id="heroPrimaryCta" class="btn btn-accent" onclick="openLoginModal()">
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
-              <span>Accedi e gioca</span>
-            </button>
-            <button type="button" class="btn btn-hero-ghost" onclick="scrollToPalinsesto()">
-              <span>Vai al palinsesto</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="hero-strip" aria-label="Regole del campionato scommesse">
-          <div class="hero-stat">
-            <span class="hero-stat-val">100 crediti</span>
-            <span class="hero-stat-lbl">Budget iniziale per ogni profilo</span>
-          </div>
-          <div class="hero-stat">
-            <span class="hero-stat-val">10 squadre</span>
-            <span class="hero-stat-lbl">Girone 6 C.R. Sardegna</span>
-          </div>
-          <div class="hero-stat">
-            <span class="hero-stat-val">Stop al fischio</span>
-            <span class="hero-stat-lbl">Chiusura automatica a inizio gara</span>
-          </div>
+    <div class="hero-inner">
+      <div class="hero-lead">
+        <p class="hero-context">Serie C Maschile, Girone 6 — Piscina Terramaini</p>
+        <h1>Pronostici di squadra per la stagione dell'Oppidum Cagliari</h1>
+        <p class="hero-copy">
+          Entra con il tuo nome, ricevi 100 crediti virtuali e gioca sulle quote calcolate dallo storico della squadra fino al fischio d'inizio
+        </p>
+        <div class="hero-actions">
+          <button type="button" id="heroPrimaryCta" class="btn btn-accent" onclick="openLoginModal()">
+            <span>Accedi e gioca</span>
+          </button>
+          <button type="button" class="btn btn-hero-ghost" onclick="scrollToPalinsesto()">
+            <span>Vai al palinsesto</span>
+          </button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- MAIN WORKSPACE -->
+  <!-- MAIN WORKSPACE (RISES CLEANLY OVER THE HERO SCENE) -->
   <main class="app-container" id="mainWorkspace">
     <div class="workspace-main">
 
@@ -130,13 +108,18 @@
            TAB 1: SCOMMESSE & QUOTE STATISTICHE
            ======================================================== -->
       <section class="tab-panel active" id="tab-betting" aria-label="Palinsesto quote e scommesse">
-        <div class="panel-card">
+        <div class="panel-card panel-lead">
           <div class="panel-header">
             <div>
               <h2 class="panel-title">Palinsesto Serie C</h2>
               <p class="panel-sub">
-                Le giocate restano aperte fino al fischio d'inizio di ogni incontro. Le selezioni incompatibili sulla stessa partita vengono verificate in automatico.
+                Giocate aperte fino al fischio d'inizio di ogni gara, con controllo automatico degli eventi incompatibili
               </p>
+            </div>
+            <div class="panel-meta-strip" aria-label="Regole principali">
+              <span>100 crediti iniziali</span>
+              <span class="meta-sep" aria-hidden="true"></span>
+              <span>10 squadre Girone 6</span>
             </div>
           </div>
 
@@ -179,15 +162,15 @@
            TAB 2: CLASSIFICA SCOMMETTITORI & SCHEDINE
            ======================================================== -->
       <section class="tab-panel" id="tab-leaderboard" aria-label="Classifica scommettitori e storico schedine">
-        <div class="panel-card">
+        <div class="panel-card panel-lead">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Classifica generale scommettitori</h2>
-              <p class="panel-sub">Ogni profilo parte da 100 crediti virtuali. Contano soltanto le schedine registrate prima dell'inizio gara.</p>
+              <h2 class="panel-title">Classifica scommettitori</h2>
+              <p class="panel-sub">Ogni profilo parte da 100 crediti virtuali; valgono solo le schedine giocate prima dell'inizio gara</p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" onclick="openLoginModal()">
               <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" x2="20" y1="8" y2="14"/><line x1="23" x2="17" y1="11" y2="11"/></svg>
-              <span>Accedi o cambia profilo</span>
+              <span>Cambia profilo</span>
             </button>
           </div>
 
@@ -211,8 +194,8 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Storico schedine convalidate</h2>
-              <p class="panel-sub">Tutte le giocate registrate prima del fischio d'inizio, divise per giornata.</p>
+              <h2 class="panel-title">Storico schedine</h2>
+              <p class="panel-sub">Giocate registrate prima del fischio d'inizio, divise per giornata</p>
             </div>
           </div>
           <div id="allSlipsHistoryBox"></div>
@@ -225,7 +208,7 @@
       <section class="tab-panel" id="tab-roster" aria-label="Girone 6, calendario e rosa Oppidum">
 
         <!-- BANNER EDITORIALE SQUADRA -->
-        <div class="club-editorial-card">
+        <div class="club-editorial-card panel-lead">
           <div class="club-editorial-media">
             <img
               src="images/foto_pallanuoto_1.jpg"
@@ -250,7 +233,7 @@
             <div>
               <h2 class="panel-title">Classifica provvisoria — Girone 6</h2>
               <p class="panel-sub">
-                Le 10 società del Girone 6: Anaconda Pallanuoto, Antares N e PN Latina, Aquademia, Babel, Centumcellae Pallanuoto, Lazio Pallanuoto, Oppidum Sport Cagliari, R.N. Cagliari, Villa Aurelia S.C., Zero9 Team.
+                Le 10 società iscritte al Girone 6 della Serie C Maschile
               </p>
             </div>
           </div>
@@ -282,7 +265,7 @@
             <div>
               <h2 class="panel-title">Calendario campionato</h2>
               <p class="panel-sub">
-                Programma delle 18 giornate di andata e ritorno, aggiornato alla pubblicazione ufficiale FIN.
+                Programma delle 18 giornate di andata e ritorno, aggiornato alla pubblicazione ufficiale FIN
               </p>
             </div>
           </div>
@@ -293,9 +276,9 @@
         <div class="panel-card">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Rosa completa e statistiche giocatori</h2>
+              <h2 class="panel-title">Rosa e statistiche giocatori</h2>
               <p class="panel-sub">
-                Tutti i 19 giocatori con ruolo, presenze, gol, falli della stagione in corso e storico complessivo.
+                Tutti i 19 giocatori con ruolo, presenze, gol, falli della stagione in corso e storico complessivo
               </p>
             </div>
           </div>
@@ -383,7 +366,7 @@
       <form onsubmit="handleSimpleLogin(event)" class="modal-form">
         <div class="field">
           <label for="loginUsernameInput">Nome o nickname</label>
-          <input type="text" id="loginUsernameInput" placeholder="Es. Marco, Chicco..." autocomplete="username" required />
+          <input type="text" id="loginUsernameInput" placeholder="Es. Marco" autocomplete="username" required />
         </div>
         <button type="submit" class="btn btn-primary btn-block">
           Entra nel gioco
@@ -428,6 +411,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261202-4"></script>
+  <script src="js/app.js?v=20261202-5"></script>
 </body>
 </html>

@@ -351,7 +351,7 @@ function renderAuthHeader() {
       </button>
     `;
     if (heroCta) {
-      heroCta.innerHTML = `${uiIcon("login")}<span>Accedi e gioca</span>`;
+      heroCta.innerHTML = `<span>Accedi e gioca</span>`;
       heroCta.setAttribute("onclick", "openLoginModal()");
     }
   } else {
@@ -363,7 +363,7 @@ function renderAuthHeader() {
       </div>
     `;
     if (heroCta) {
-      heroCta.innerHTML = `${uiIcon("ticket")}<span>Apri le quote</span>`;
+      heroCta.innerHTML = `<span>Apri le quote</span>`;
       heroCta.setAttribute("onclick", "scrollToPalinsesto()");
     }
   }
@@ -2454,7 +2454,7 @@ function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", resolved);
   const meta = document.getElementById("themeColorMeta");
   if (meta) {
-    meta.setAttribute("content", resolved === "dark" ? "#08111F" : "#FFFFFF");
+    meta.setAttribute("content", resolved === "dark" ? "#0B0E14" : "#FFFFFF");
   }
   const btn = document.getElementById("themeToggleBtn");
   if (btn) {
