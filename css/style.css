@@ -70,6 +70,10 @@
   /* Typography */
   --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Double-bezel outer housing */
+  --bezel-outer: rgba(17, 24, 39, 0.04);
 
   /* Nested radii: panel 16 -> card 12 -> control 8 -> tag 4 */
   --radius-xs: 4px;
@@ -115,6 +119,7 @@
   --anchor-bg: #080c12;
   --anchor-surface: rgba(238, 240, 245, 0.05);
   --anchor-border: rgba(238, 240, 245, 0.12);
+  --bezel-outer: rgba(238, 240, 245, 0.04);
 
   --topbar-bg: rgba(11, 14, 20, 0.94);
   --bottom-nav-bg: rgba(11, 14, 20, 0.96);
@@ -200,6 +205,58 @@ body {
 
 strong {
   font-weight: 600;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+button, a, input, select {
+  touch-action: manipulation;
+}
+
+.mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- OFFLINE STATUS BANNER (NON-BLOCKING) ---------- */
+.offline-banner {
+  background: var(--anchor-bg);
+  color: #eef0f5;
+  border-bottom: 1px solid var(--mikasa);
+  font-size: 0.8125rem;
+}
+
+.offline-banner-inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 8px var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offline-banner .ui-icon {
+  color: var(--mikasa);
+}
+
+/* ---------- DOUBLE-BEZEL CONCENTRIC HOUSING ---------- */
+.bezel-shell {
+  padding: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--bezel-outer);
+  border: 1px solid var(--border);
+}
+
+.scoreboard-shell {
+  margin-bottom: 20px;
+}
+
+.betslip-shell {
+  box-shadow: var(--shadow-md);
 }
 
 /* ---------- ACCESSIBILITY ---------- */
@@ -333,6 +390,7 @@ strong {
   font-family: var(--font-sans);
   font-size: 0.875rem;
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -801,17 +859,17 @@ strong {
   color: var(--mikasa);
 }
 
-/* ---------- FEATURED MATCH SCOREBOARD (MOMENT #2) ---------- */
+/* ---------- FEATURED MATCH SCOREBOARD (MOMENT #2, CONCENTRIC CORE) ---------- */
 .featured-match {
   background: var(--anchor-bg);
   color: #ffffff;
   border-radius: var(--radius-md);
   padding: 20px 24px;
-  margin-bottom: 20px;
   border: 1px solid var(--anchor-border);
   border-top: 2px solid var(--mikasa);
   position: relative;
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .fm-top {
@@ -823,6 +881,7 @@ strong {
   font-size: 0.8125rem;
   color: #a8b7ce;
   margin-bottom: 16px;
+  min-height: 22px;
 }
 
 .fm-comp {
@@ -837,9 +896,12 @@ strong {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--mikasa);
+  min-height: 20px;
 }
 
 .fm-countdown.is-closed {
@@ -1402,9 +1464,9 @@ strong {
 .betslip-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: var(--shadow-md);
+  overscroll-behavior: contain;
 }
 
 .betslip-header-wrap {
@@ -1498,6 +1560,7 @@ strong {
   gap: 8px;
   max-height: 280px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   margin-bottom: 16px;
 }
 
@@ -1658,6 +1721,40 @@ textarea {
   font-family: var(--font-sans);
   width: 100%;
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+select option {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.field-error {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--danger);
+  line-height: 1.35;
+}
+
+.field-error[hidden] {
+  display: none;
+}
+
+.empty-state-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 24px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-state-box p {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+  max-width: 44ch;
 }
 
 input:focus,
@@ -2100,6 +2197,8 @@ th {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  content-visibility: auto;
+  contain-intrinsic-size: 156px;
 }
 
 .player-card.gk-card {
@@ -2185,11 +2284,32 @@ th {
   border-radius: var(--radius-lg);
   max-width: 440px;
   width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px;
   box-shadow: var(--shadow-lg);
   transform: scale(0.96) translateY(8px);
   opacity: 0;
   transition: transform var(--dur-overlay) var(--ease), opacity var(--dur-overlay) var(--ease);
+}
+
+.modal-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 2px 6px;
+  line-height: 1.3;
 }
 
 .modal-backdrop.is-open .modal-card {
@@ -2337,9 +2457,34 @@ th {
   font-weight: 400;
   line-height: 1.4;
   pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   opacity: 0;
   transform: translateY(8px) scale(0.98);
   transition: opacity 200ms var(--ease), transform 200ms var(--ease);
+}
+
+.toast-undo-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--mikasa);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-xs);
+  padding: 4px 10px;
+  min-height: 28px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .toast-undo-btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
 }
 
 .toast[data-state="open"] {
@@ -2572,9 +2717,12 @@ th {
     font-size: 1.0625rem;
   }
 
+  .scoreboard-shell {
+    margin-bottom: 16px;
+  }
+
   .featured-match {
     padding: 16px;
-    margin-bottom: 16px;
   }
 
   .fm-top {
@@ -2813,6 +2961,15 @@ th {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+  }
+
+  .betslip-shell {
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .betslip-card {

@@ -153,23 +153,44 @@ function cleanUiLabel(str) {
   return String(str ?? "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
 }
 
-function showToast(msg) {
+function showToast(msg, options = {}) {
   const container = document.getElementById("toastContainer");
   if (!container) return;
   const el = document.createElement("div");
   el.className = "toast";
   el.dataset.state = "entering";
-  el.innerHTML = msg;
+
+  const textSpan = document.createElement("span");
+  textSpan.innerHTML = msg;
+  el.appendChild(textSpan);
+
+  let dismissed = false;
+  const dismiss = () => {
+    if (dismissed) return;
+    dismissed = true;
+    el.dataset.state = "leaving";
+    setTimeout(() => el.remove(), 220);
+  };
+
+  if (options.actionLabel && typeof options.onAction === "function") {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "toast-undo-btn";
+    btn.textContent = options.actionLabel;
+    btn.addEventListener("click", () => {
+      options.onAction();
+      dismiss();
+    });
+    el.appendChild(btn);
+  }
+
   container.appendChild(el);
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       el.dataset.state = "open";
     });
   });
-  setTimeout(() => {
-    el.dataset.state = "leaving";
-    setTimeout(() => el.remove(), 240);
-  }, 3600);
+  setTimeout(dismiss, options.duration || 4000);
 }
 
 // ============================================================
@@ -259,10 +280,17 @@ function setCurrentUser(userId) {
 function openLoginModal() {
   const modal = document.getElementById("loginModal");
   if (!modal) return;
+  const errEl = document.getElementById("loginUsernameError");
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.hidden = true;
+  }
   renderQuickLoginUsersList();
   modal.classList.add("is-open");
   modal.setAttribute("aria-hidden", "false");
-  setTimeout(() => document.getElementById("loginUsernameInput")?.focus(), 40);
+  if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+    setTimeout(() => document.getElementById("loginUsernameInput")?.focus(), 40);
+  }
 }
 
 function closeLoginModal() {
@@ -275,10 +303,19 @@ function closeLoginModal() {
 function handleSimpleLogin(e) {
   if (e) e.preventDefault();
   const input = document.getElementById("loginUsernameInput");
+  const errEl = document.getElementById("loginUsernameError");
   const name = (input?.value || "").trim();
   if (!name) {
-    showToast("Inserisci il tuo nome o soprannome per entrare.");
+    if (errEl) {
+      errEl.textContent = "Inserisci il tuo nome o soprannome per accedere.";
+      errEl.hidden = false;
+    }
+    input?.focus();
     return;
+  }
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.hidden = true;
   }
 
   const users = getUsers();
@@ -357,8 +394,8 @@ function renderAuthHeader() {
   } else {
     container.innerHTML = `
       <div class="wallet-bar">
-        <span class="wallet-user">${uiIcon("user", "ui-icon-sm")} ${esc(user.name)}</span>
-        <span class="wallet-balance">${user.credits} Cr.</span>
+        <span class="wallet-user" title="${esc(user.name)}">${uiIcon("user", "ui-icon-sm")} ${esc(user.name)}</span>
+        <span class="wallet-balance mono-num">${user.credits}&nbsp;Cr.</span>
         <button type="button" class="btn-icon-sm" onclick="openLoginModal()" title="Cambia profilo">Cambia</button>
       </div>
     `;
@@ -936,13 +973,15 @@ function computeGirone6Table() {
 }
 
 // ---------- NAVIGAZIONE TABS & SCHEDINA MOBILE ----------
-function switchTab(tabId) {
+function switchTab(tabId, opts = {}) {
+  const validTabs = ["betting", "leaderboard", "roster"];
+  const targetTab = validTabs.includes(tabId) ? tabId : "betting";
   closeMobileBetSlip();
   document.querySelectorAll(".tab-panel").forEach(el => {
-    el.classList.toggle("active", el.id === `tab-${tabId}`);
+    el.classList.toggle("active", el.id === `tab-${targetTab}`);
   });
   document.querySelectorAll(".nav-tab").forEach(btn => {
-    const isActive = btn.dataset.tab === tabId;
+    const isActive = btn.dataset.tab === targetTab;
     btn.classList.toggle("active", isActive);
     if (isActive) {
       btn.setAttribute("aria-current", "page");
@@ -951,18 +990,27 @@ function switchTab(tabId) {
     }
   });
   document.querySelectorAll(".mob-nav-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.mobtab === tabId);
+    btn.classList.toggle("active", btn.dataset.mobtab === targetTab);
   });
   const container = document.getElementById("mainWorkspace");
   if (container) {
-    const showSidebar = (tabId === "betting");
+    const showSidebar = (targetTab === "betting");
     container.classList.toggle("full-width", !showSidebar);
     const sidebar = document.getElementById("betslipSidebar");
     if (sidebar && window.innerWidth > 960) {
       sidebar.style.display = showSidebar ? "block" : "none";
     }
   }
-  window.scrollTo({ top: 0, behavior: "auto" });
+  if (opts.syncUrl !== false && window.history && typeof window.history.replaceState === "function") {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", targetTab);
+      window.history.replaceState(null, "", url.pathname + url.search);
+    } catch (e) {}
+  }
+  if (opts.scroll !== false) {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 }
 
 function scrollToPalinsesto() {
@@ -1377,7 +1425,7 @@ function renderMarketsForMatch(match) {
             </div>
             <div class="exact-input-row">
               <label for="exactMatchInput">Scegli gol (min 1):</label>
-              <input id="exactMatchInput" type="number" min="1" max="45" value="${cs.exactMatchGoals}" class="exact-num-input"
+              <input id="exactMatchInput" type="number" inputmode="numeric" min="1" max="45" value="${cs.exactMatchGoals}" class="exact-num-input"
                 onchange="updateCustomMarketSelection('exactMatchGoals', this.value, '${jsStr(match.id)}')" />
             </div>
             ${oddButtonHtml(match, `EXACT_GOALS_MATCH_${cs.exactMatchGoals}`, `Match: esattamente ${cs.exactMatchGoals} gol`, "Somma gol a fine gara", oddExactMatch)}
@@ -1390,7 +1438,7 @@ function renderMarketsForMatch(match) {
             </div>
             <div class="exact-input-row">
               <label for="exactHomeInput">Scegli gol (min 1):</label>
-              <input id="exactHomeInput" type="number" min="1" max="30" value="${cs.exactHomeGoals}" class="exact-num-input"
+              <input id="exactHomeInput" type="number" inputmode="numeric" min="1" max="30" value="${cs.exactHomeGoals}" class="exact-num-input"
                 onchange="updateCustomMarketSelection('exactHomeGoals', this.value, '${jsStr(match.id)}')" />
             </div>
             ${oddButtonHtml(match, `EXACT_GOALS_HOME_${cs.exactHomeGoals}`, `${homeName}: esattamente ${cs.exactHomeGoals} gol`, "Gol squadra di casa", oddExactHome)}
@@ -1403,7 +1451,7 @@ function renderMarketsForMatch(match) {
             </div>
             <div class="exact-input-row">
               <label for="exactAwayInput">Scegli gol (min 1):</label>
-              <input id="exactAwayInput" type="number" min="1" max="30" value="${cs.exactAwayGoals}" class="exact-num-input"
+              <input id="exactAwayInput" type="number" inputmode="numeric" min="1" max="30" value="${cs.exactAwayGoals}" class="exact-num-input"
                 onchange="updateCustomMarketSelection('exactAwayGoals', this.value, '${jsStr(match.id)}')" />
             </div>
             ${oddButtonHtml(match, `EXACT_GOALS_AWAY_${cs.exactAwayGoals}`, `${awayName}: esattamente ${cs.exactAwayGoals} gol`, "Gol squadra ospite", oddExactAway)}
@@ -1912,6 +1960,9 @@ function toggleBetPick(matchId, matchTitle, marketKey, label, odd) {
   renderBetSlip();
 }
 
+let lastClearedSlip = [];
+let isSubmittingSlip = false;
+
 function removeBetPick(pickId) {
   appState.betSlip = appState.betSlip.filter(i => i.id !== pickId);
   renderBettingTab();
@@ -1919,9 +1970,22 @@ function removeBetPick(pickId) {
 }
 
 function clearBetSlip() {
+  if (!appState.betSlip.length) return;
+  lastClearedSlip = [...appState.betSlip];
   appState.betSlip = [];
   renderBettingTab();
   renderBetSlip();
+  showToast("Schedina svuotata", {
+    actionLabel: "Annulla",
+    duration: 5000,
+    onAction: () => {
+      if (!lastClearedSlip.length) return;
+      appState.betSlip = [...lastClearedSlip];
+      lastClearedSlip = [];
+      renderBettingTab();
+      renderBetSlip();
+    }
+  });
 }
 
 function setQuickStake(amount) {
@@ -1945,7 +2009,10 @@ function renderBetSlip() {
     bodyEl.innerHTML = `
       <div class="betslip-empty">
         <div class="betslip-empty-icon">${uiIcon("ticket")}</div>
-        <div>Seleziona una o più quote dalla partita per comporre la tua schedina.</div>
+        <div>Seleziona una o più quote dalla partita per comporre la tua schedina</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeMobileBetSlip(); scrollToPalinsesto();">
+          Vai alle quote
+        </button>
       </div>
     `;
     return;
@@ -1968,7 +2035,7 @@ function renderBetSlip() {
           </div>
           <div class="bs-pick">
             <span>${esc(cleanUiLabel(item.label))}</span>
-            <span class="bs-odd">${item.odd.toFixed(2)}</span>
+            <span class="bs-odd mono-num">${item.odd.toFixed(2)}</span>
           </div>
         </div>
       `).join("")}
@@ -1977,23 +2044,24 @@ function renderBetSlip() {
     <div class="betslip-summary">
       <div class="field">
         <label for="betStakeInput">Puntata (crediti)</label>
-        <input type="number" id="betStakeInput" min="1" max="1000" value="${currentStake}" oninput="updateBetSlipMath()" />
+        <input type="number" id="betStakeInput" name="stake" inputmode="numeric" min="1" max="1000" value="${currentStake}" aria-describedby="betStakeError" oninput="updateBetSlipMath()" />
+        <p id="betStakeError" class="field-error" role="alert" hidden></p>
       </div>
       <div class="stake-quick-btns">
-        <button type="button" class="stake-q-btn" onclick="setQuickStake(5)">5 Cr.</button>
-        <button type="button" class="stake-q-btn" onclick="setQuickStake(10)">10 Cr.</button>
-        <button type="button" class="stake-q-btn" onclick="setQuickStake(25)">25 Cr.</button>
-        <button type="button" class="stake-q-btn" onclick="setQuickStake(50)">50 Cr.</button>
+        <button type="button" class="stake-q-btn mono-num" onclick="setQuickStake(5)">5&nbsp;Cr.</button>
+        <button type="button" class="stake-q-btn mono-num" onclick="setQuickStake(10)">10&nbsp;Cr.</button>
+        <button type="button" class="stake-q-btn mono-num" onclick="setQuickStake(25)">25&nbsp;Cr.</button>
+        <button type="button" class="stake-q-btn mono-num" onclick="setQuickStake(50)">50&nbsp;Cr.</button>
       </div>
       <div class="bs-row">
         <span>Quota totale (${appState.betSlip.length > 1 ? "Multipla" : "Singola"})</span>
-        <span class="bs-total-odd" id="bsTotalOddVal">${totalOdd.toFixed(2)}</span>
+        <span class="bs-total-odd mono-num" id="bsTotalOddVal">${totalOdd.toFixed(2)}</span>
       </div>
       <div class="bs-row">
         <span>Vincita potenziale</span>
-        <span class="bs-payout" id="bsPayoutVal">${potentialWin} crediti</span>
+        <span class="bs-payout mono-num" id="bsPayoutVal">${potentialWin}&nbsp;crediti</span>
       </div>
-      <button type="button" class="btn btn-accent btn-block" onclick="placeBetSlip()">
+      <button type="button" id="placeSlipBtn" class="btn btn-accent btn-block" onclick="placeBetSlip()">
         ${uiIcon("check", "ui-icon-sm")}
         <span>Gioca schedina</span>
       </button>
@@ -2013,17 +2081,29 @@ function renderBetSlip() {
 
 function updateBetSlipMath() {
   const stakeInput = document.getElementById("betStakeInput");
+  const errEl = document.getElementById("betStakeError");
   const currentStake = stakeInput ? Math.max(1, parseInt(stakeInput.value, 10) || 1) : 10;
   const totalOdd = appState.betSlip.reduce((acc, item) => acc * item.odd, 1);
   const potentialWin = Math.round(currentStake * totalOdd);
   const oddEl = document.getElementById("bsTotalOddVal");
   const payEl = document.getElementById("bsPayoutVal");
   if (oddEl) oddEl.textContent = totalOdd.toFixed(2);
-  if (payEl) payEl.textContent = `${potentialWin} crediti`;
+  if (payEl) payEl.textContent = `${potentialWin}\u00A0crediti`;
+
+  const currentUser = getCurrentUser();
+  if (errEl) {
+    if (currentUser && currentStake > currentUser.credits) {
+      errEl.textContent = `Saldo insufficiente: hai ${currentUser.credits} Cr. disponibili. Riduci la puntata.`;
+      errEl.hidden = false;
+    } else {
+      errEl.textContent = "";
+      errEl.hidden = true;
+    }
+  }
 }
 
 function placeBetSlip() {
-  if (!appState.betSlip.length) return;
+  if (!appState.betSlip.length || isSubmittingSlip) return;
   const currentUser = getCurrentUser();
   if (!currentUser) {
     closeMobileBetSlip();
@@ -2048,52 +2128,64 @@ function placeBetSlip() {
   const users = getUsers();
   const user = users.find(u => u.id === currentUser.id);
   const stakeInput = document.getElementById("betStakeInput");
+  const errEl = document.getElementById("betStakeError");
   const stake = stakeInput ? Math.max(1, parseInt(stakeInput.value, 10) || 10) : 10;
 
   if (user.credits < stake) {
-    showToast(`Crediti insufficienti (${user.credits} Cr. disponibili).`);
+    if (errEl) {
+      errEl.textContent = `Saldo insufficiente: hai ${user.credits} Cr. disponibili. Riduci la puntata.`;
+      errEl.hidden = false;
+    }
+    stakeInput?.focus();
     return;
   }
 
-  const totalOdd = Number(appState.betSlip.reduce((acc, item) => acc * item.odd, 1).toFixed(2));
-  const potentialPayout = Math.round(stake * totalOdd);
-  const nowIso = new Date().toISOString();
+  isSubmittingSlip = true;
+  const submitBtn = document.getElementById("placeSlipBtn");
+  if (submitBtn) submitBtn.disabled = true;
 
-  // Determina la giornata di riferimento della schedina
-  const primaryMatchday = appState.betSlip[0]?.matchday || 1;
-  const refMatch = matches.find(m => m.matchday === primaryMatchday) || matches[0];
-  const matchdayLabel = refMatch
-    ? `${primaryMatchday}ª Giornata — ${refMatch.isHome ? "Oppidum vs " + refMatch.opponent : refMatch.opponent + " vs Oppidum"}`
-    : `${primaryMatchday}ª Giornata`;
+  try {
+    const totalOdd = Number(appState.betSlip.reduce((acc, item) => acc * item.odd, 1).toFixed(2));
+    const potentialPayout = Math.round(stake * totalOdd);
+    const nowIso = new Date().toISOString();
 
-  user.credits -= stake;
-  user.totalStaked = (user.totalStaked || 0) + stake;
-  saveUsers(users);
+    const primaryMatchday = appState.betSlip[0]?.matchday || 1;
+    const refMatch = matches.find(m => m.matchday === primaryMatchday) || matches[0];
+    const matchdayLabel = refMatch
+      ? `${primaryMatchday}ª Giornata — ${refMatch.isHome ? "Oppidum vs " + refMatch.opponent : refMatch.opponent + " vs Oppidum"}`
+      : `${primaryMatchday}ª Giornata`;
 
-  const slips = getBetSlips();
-  slips.unshift({
-    id: uid("slip"),
-    userId: user.id,
-    userName: user.name,
-    matchday: primaryMatchday,
-    matchdayLabel,
-    placedAtIso: nowIso,
-    createdAt: new Date().toLocaleString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
-    picks: [...appState.betSlip],
-    stake,
-    totalOdd,
-    potentialPayout,
-    status: "open"
-  });
-  saveBetSlips(slips);
+    user.credits -= stake;
+    user.totalStaked = (user.totalStaked || 0) + stake;
+    saveUsers(users);
 
-  appState.betSlip = [];
-  closeMobileBetSlip();
-  renderAuthHeader();
-  renderBettingTab();
-  renderBetSlip();
-  renderLeaderboardTab();
-  showToast(`Schedina registrata nella <strong>${primaryMatchday}ª Giornata</strong> per <strong>${esc(user.name)}</strong>.`);
+    const slips = getBetSlips();
+    slips.unshift({
+      id: uid("slip"),
+      userId: user.id,
+      userName: user.name,
+      matchday: primaryMatchday,
+      matchdayLabel,
+      placedAtIso: nowIso,
+      createdAt: new Date().toLocaleString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+      picks: [...appState.betSlip],
+      stake,
+      totalOdd,
+      potentialPayout,
+      status: "open"
+    });
+    saveBetSlips(slips);
+
+    appState.betSlip = [];
+    closeMobileBetSlip();
+    renderAuthHeader();
+    renderBettingTab();
+    renderBetSlip();
+    renderLeaderboardTab();
+    showToast(`Schedina registrata nella <strong>${primaryMatchday}ª Giornata</strong> per <strong>${esc(user.name)}</strong>.`);
+  } finally {
+    setTimeout(() => { isSubmittingSlip = false; }, 300);
+  }
 }
 
 function shareCurrentSlipWhatsApp() {
@@ -2173,7 +2265,12 @@ function renderLeaderboardTab() {
   `;
 
   if (!slips.length) {
-    slipsBox.innerHTML = filterBarHtml + `<p class="panel-sub">Nessuna schedina ancora giocata. Accedi con il tuo nome e piazza la tua giocata prima del fischio d'inizio.</p>`;
+    slipsBox.innerHTML = filterBarHtml + `
+      <div class="empty-state-box">
+        <p>Nessuna schedina ancora giocata. Scegli le tue quote dal palinsesto prima del fischio d'inizio.</p>
+        <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('betting')">Vai alle quote</button>
+      </div>
+    `;
     return;
   }
 
@@ -2195,7 +2292,12 @@ function renderLeaderboardTab() {
             <h3 class="slip-day-title">${esc(headerLabel)}</h3>
             <span class="market-badge">0 schedine</span>
           </div>
-          <p class="panel-sub">Nessuna scommessa registrata per questa giornata.</p>
+          <div class="empty-state-box">
+            <p>Nessuna scommessa registrata per questa giornata.</p>
+            ${activeFilter !== "ALL"
+              ? `<button type="button" class="btn btn-outline btn-sm" onclick="setHistoryMatchdayFilter('ALL')">Mostra tutte le giornate</button>`
+              : `<button type="button" class="btn btn-outline btn-sm" onclick="switchTab('betting')">Vai alle quote</button>`}
+          </div>
         </div>
       `;
     }
@@ -2493,14 +2595,37 @@ function initThemeSystem() {
   }
 }
 
+// ---------- STATO CONNETTIVITÀ OFFLINE / ONLINE ----------
+function initConnectivityBanner() {
+  const banner = document.getElementById("offlineBanner");
+  if (!banner) return;
+  const sync = () => {
+    const offline = navigator.onLine === false;
+    banner.hidden = !offline;
+    if (!offline) {
+      pullSharedStateFromCloud();
+    }
+  };
+  window.addEventListener("offline", sync);
+  window.addEventListener("online", sync);
+  banner.hidden = navigator.onLine !== false;
+}
+
 // ---------- INIZIALIZZAZIONE ----------
 window.addEventListener("DOMContentLoaded", () => {
   initThemeSystem();
+  initConnectivityBanner();
   renderAuthHeader();
   renderBettingTab();
   renderBetSlip();
   renderLeaderboardTab();
   renderRosterAndPresenzeTab();
+  try {
+    const urlTab = new URLSearchParams(window.location.search).get("tab");
+    if (urlTab && ["betting", "leaderboard", "roster"].includes(urlTab)) {
+      switchTab(urlTab, { syncUrl: false, scroll: false });
+    }
+  } catch (e) {}
   pullSharedStateFromCloud();
   // Aggiorna automaticamente classifica e schedine ogni 20 secondi
   setInterval(pullSharedStateFromCloud, 20000);
