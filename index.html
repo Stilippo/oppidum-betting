@@ -5,14 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>OPPIDUM BET — Serie C Girone 6 | Oppidum Sport Cagliari ASD</title>
   <meta name="description" content="Portale pronostici e quote statistiche per la stagione di Serie C Girone 6 dell'Oppidum Sport Cagliari ASD." />
-  <meta name="theme-color" content="#0B1A33" />
+  <meta name="theme-color" content="#0B1A33" id="themeColorMeta" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <link rel="icon" href="images/logo.png" type="image/png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("oppidum_theme_v1");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = (saved === "light" || saved === "dark") ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+        var meta = document.getElementById("themeColorMeta");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#08111F" : "#FFFFFF");
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202-3" />
+  <link rel="stylesheet" href="css/style.css?v=20261202-4" />
 </head>
 <body>
   <a href="#mainWorkspace" class="skip-link">Vai al contenuto principale</a>
@@ -47,8 +59,14 @@
         </button>
       </nav>
 
-      <!-- LOGIN / PROFILO ATTIVO -->
-      <div id="authUserWidget" class="auth-widget"></div>
+      <!-- CONTROLLI DESTRA: TEMA + LOGIN / PROFILO ATTIVO -->
+      <div class="topbar-actions">
+        <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Cambia tema chiaro o scuro" title="Cambia tema">
+          <svg class="ui-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="ui-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </button>
+        <div id="authUserWidget" class="auth-widget"></div>
+      </div>
     </div>
   </header>
 
@@ -410,6 +428,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261202-3"></script>
+  <script src="js/app.js?v=20261202-4"></script>
 </body>
 </html>

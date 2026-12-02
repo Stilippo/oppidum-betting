@@ -2434,8 +2434,68 @@ async function pushSharedStateToCloud() {
   } catch (e) {}
 }
 
+// ---------- TEMA CHIARO / SCURO (DEFAULT DISPOSITIVO) ----------
+const THEME_STORAGE_KEY = "oppidum_theme_v1";
+
+function getSystemTheme() {
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+
+function getEffectiveTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch (e) {}
+  return getSystemTheme();
+}
+
+function applyTheme(theme) {
+  const resolved = theme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", resolved);
+  const meta = document.getElementById("themeColorMeta");
+  if (meta) {
+    meta.setAttribute("content", resolved === "dark" ? "#08111F" : "#FFFFFF");
+  }
+  const btn = document.getElementById("themeToggleBtn");
+  if (btn) {
+    const nextLabel = resolved === "dark" ? "Passa alla modalità chiara" : "Passa alla modalità scura";
+    btn.setAttribute("aria-label", nextLabel);
+    btn.setAttribute("title", nextLabel);
+    btn.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
+  }
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") || getEffectiveTheme();
+  const next = current === "dark" ? "light" : "dark";
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch (e) {}
+  applyTheme(next);
+}
+
+function initThemeSystem() {
+  applyTheme(getEffectiveTheme());
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = e => {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === "light" || saved === "dark") return;
+      } catch (err) {}
+      applyTheme(e.matches ? "dark" : "light");
+    };
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", onChange);
+    } else if (typeof mq.addListener === "function") {
+      mq.addListener(onChange);
+    }
+  }
+}
+
 // ---------- INIZIALIZZAZIONE ----------
 window.addEventListener("DOMContentLoaded", () => {
+  initThemeSystem();
   renderAuthHeader();
   renderBettingTab();
   renderBetSlip();
