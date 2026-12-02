@@ -124,16 +124,51 @@ function jsStr(str) {
     .replace(/"/g, "&quot;");
 }
 
+// Helper icone SVG uniformi (stroke 1.85, zero emoji strutturali)
+function uiIcon(name, extraClass = "") {
+  const paths = {
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+    home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    swap: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+    activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+    trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+    x: '<line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>'
+  };
+  const d = paths[name] || paths.activity;
+  return `<svg class="ui-icon ${extraClass}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+}
+
+// Rimuove eventuali emoji iniziali da etichette salvate in cache locale
+function cleanUiLabel(str) {
+  return String(str ?? "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").trim();
+}
+
 function showToast(msg) {
   const container = document.getElementById("toastContainer");
   if (!container) return;
   const el = document.createElement("div");
   el.className = "toast";
+  el.dataset.state = "entering";
   el.innerHTML = msg;
   container.appendChild(el);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      el.dataset.state = "open";
+    });
+  });
   setTimeout(() => {
-    el.style.opacity = "0";
-    setTimeout(() => el.remove(), 250);
+    el.dataset.state = "leaving";
+    setTimeout(() => el.remove(), 240);
   }, 3600);
 }
 
@@ -163,7 +198,7 @@ function formatKickoffCountdown(kickoffIso) {
   });
 
   if (diff <= 0) {
-    return `🔒 SCOMMESSE CHIUSE · Fischio d'inizio superato (${formattedDate})`;
+    return `Scommesse chiuse — fischio superato (${formattedDate})`;
   }
 
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -171,7 +206,7 @@ function formatKickoffCountdown(kickoffIso) {
   const mins = Math.floor((diff / (1000 * 60)) % 60);
   const secs = Math.floor((diff / 1000) % 60);
 
-  return `⏳ Chiude al fischio d'inizio (${formattedDate}) · Tempo rimasto: ${days}g ${hours}h ${mins}m ${secs}s`;
+  return `Chiude al fischio (${formattedDate}) — ${days}g ${hours}h ${mins}m ${secs}s`;
 }
 
 // ============================================================
@@ -225,13 +260,16 @@ function openLoginModal() {
   const modal = document.getElementById("loginModal");
   if (!modal) return;
   renderQuickLoginUsersList();
-  modal.style.display = "flex";
-  document.getElementById("loginUsernameInput")?.focus();
+  modal.classList.add("is-open");
+  modal.setAttribute("aria-hidden", "false");
+  setTimeout(() => document.getElementById("loginUsernameInput")?.focus(), 40);
 }
 
 function closeLoginModal() {
   const modal = document.getElementById("loginModal");
-  if (modal) modal.style.display = "none";
+  if (!modal) return;
+  modal.classList.remove("is-open");
+  modal.setAttribute("aria-hidden", "true");
 }
 
 function handleSimpleLogin(e) {
@@ -239,7 +277,7 @@ function handleSimpleLogin(e) {
   const input = document.getElementById("loginUsernameInput");
   const name = (input?.value || "").trim();
   if (!name) {
-    showToast("⚠️ Inserisci il tuo nome o soprannome per entrare!");
+    showToast("Inserisci il tuo nome o soprannome per entrare.");
     return;
   }
 
@@ -258,9 +296,9 @@ function handleSimpleLogin(e) {
     };
     users.push(user);
     saveUsers(users);
-    showToast(`🎉 Benvenuto <strong>${esc(user.name)}</strong>! Account creato con <strong>${STARTING_CREDITS} Crediti</strong> iniziali!`);
+    showToast(`Benvenuto <strong>${esc(user.name)}</strong>: profilo creato con <strong>${STARTING_CREDITS} crediti</strong>.`);
   } else {
-    showToast(`👋 Bentornato <strong>${esc(user.name)}</strong>! Saldo: <strong>${user.credits} Crediti</strong>.`);
+    showToast(`Bentornato <strong>${esc(user.name)}</strong>. Saldo attivo: <strong>${user.credits} crediti</strong>.`);
   }
 
   setCurrentUser(user.id);
@@ -274,7 +312,7 @@ function quickLoginAs(userId) {
   if (!user) return;
   setCurrentUser(user.id);
   closeLoginModal();
-  showToast(`👋 Accesso effettuato come <strong>${esc(user.name)}</strong> (${user.credits} Crediti)`);
+  showToast(`Accesso effettuato come <strong>${esc(user.name)}</strong> (${user.credits} crediti).`);
 }
 
 function renderQuickLoginUsersList() {
@@ -286,11 +324,13 @@ function renderQuickLoginUsersList() {
     return;
   }
   box.innerHTML = `
-    <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Oppure entra con un clic su un profilo esistente:</div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+    <div class="quick-users-label">Oppure accedi con un profilo esistente:</div>
+    <div class="quick-users-list">
       ${users.map(u => `
         <button type="button" class="btn btn-outline btn-sm" onclick="quickLoginAs('${esc(u.id)}')">
-          👤 ${esc(u.name)} <span style="color:var(--gold);margin-left:4px;">(${u.credits} Cr.)</span>
+          ${uiIcon("user", "ui-icon-sm")}
+          <span>${esc(u.name)}</span>
+          <span class="quick-user-credits">${u.credits} Cr.</span>
         </button>
       `).join("")}
     </div>
@@ -304,16 +344,17 @@ function renderAuthHeader() {
 
   if (!user) {
     container.innerHTML = `
-      <button type="button" class="btn btn-gold btn-sm" onclick="openLoginModal()">
-        🔑 Accedi / Registrati (100 Crediti)
+      <button type="button" class="btn btn-primary btn-sm" onclick="openLoginModal()">
+        ${uiIcon("login", "ui-icon-sm")}
+        <span>Accedi</span>
       </button>
     `;
   } else {
     container.innerHTML = `
       <div class="wallet-bar">
-        <span style="font-weight:800;font-size:0.86rem;">👤 ${esc(user.name)}</span>
-        <span class="wallet-balance">${user.credits} Crediti 🪙</span>
-        <button type="button" class="btn-icon-sm" onclick="openLoginModal()" title="Cambia Utente">Cambia</button>
+        <span class="wallet-user">${uiIcon("user", "ui-icon-sm")} ${esc(user.name)}</span>
+        <span class="wallet-balance">${user.credits} Cr.</span>
+        <button type="button" class="btn-icon-sm" onclick="openLoginModal()" title="Cambia profilo">Cambia</button>
       </div>
     `;
   }
@@ -674,25 +715,25 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
   const gkSaveLine = Math.max(8.5, Math.round(lambdaOpponent * 0.85) - 0.5);
   // Rimosso "Difesa Oppidum subisce Under X.5 gol" dalla sezione portieri
   const goalkeeperMarkets = [
-    { id: "gk_atzeni_goal",  label: "⚽ Gol di ATZENI in partita!", sub: "Tiro da porta a porta o salita sul finale", odd: 15.00 },
-    { id: "gk_faret_goal",   label: "⚽ Gol di FARET in partita!",  sub: "Tiro da porta a porta o salita sul finale", odd: 15.00 },
-    { id: "gk_atzeni_saves", label: `🧤 ATZENI Over ${gkSaveLine} parate`, sub: "Specialista tra i pali", odd: 1.85 },
-    { id: "gk_faret_saves",  label: `🧤 FARET Over ${gkSaveLine} parate`, sub: "Muro di Terramaini", odd: 1.85 },
-    { id: "gk_rigore",       label: "🧤 ATZENI o FARET para almeno un rigore (5m)", sub: "Boato della panchina", odd: 2.75 },
-    { id: "gk_clean_q",      label: "🔒 Porta inviolata in almeno un quarto (8')", sub: "Saracinesca abbassata", odd: 3.40 },
-    { id: "gk_assist",       label: "🚀 Assist diretto di ATZENI o FARET in controfuga", sub: "Lancio sul bomber", odd: 4.50 }
+    { id: "gk_atzeni_goal",  label: "Gol di ATZENI in partita", sub: "Tiro da porta a porta o salita sul finale", odd: 15.00 },
+    { id: "gk_faret_goal",   label: "Gol di FARET in partita",  sub: "Tiro da porta a porta o salita sul finale", odd: 15.00 },
+    { id: "gk_atzeni_saves", label: `ATZENI Over ${gkSaveLine} parate`, sub: "Specialista tra i pali", odd: 1.85 },
+    { id: "gk_faret_saves",  label: `FARET Over ${gkSaveLine} parate`, sub: "Muro di Terramaini", odd: 1.85 },
+    { id: "gk_rigore",       label: "ATZENI o FARET para almeno un rigore (5m)", sub: "Boato della panchina", odd: 2.75 },
+    { id: "gk_clean_q",      label: "Porta inviolata in almeno un quarto (8')", sub: "Saracinesca abbassata", odd: 3.40 },
+    { id: "gk_assist",       label: "Assist diretto di ATZENI o FARET in controfuga", sub: "Lancio sul bomber", odd: 4.50 }
   ];
 
   const scById = new Map(scorerMarkets.map(s => [s.playerId, s]));
   const ollaOdd = scById.get("olla")?.odd1Plus || 9.50;
   const pittottiOdd = scById.get("pittotti")?.odd1Plus || 12.00;
   const goliardicMarkets = [
-    { id: "gol_olla_esordio", label: "🆕 OLLA segna in questa partita!", sub: "Quota speciale nuovo innesto", odd: ollaOdd },
-    { id: "gol_pittotti_gol", label: "💥 PITTOTTI sblocca il tabellino e segna!", sub: "Primo gol stagionale", odd: pittottiOdd },
-    { id: "gol_cannas_urlo",  label: "📢 Mister Chicco Cannas perde la voce entro il 2° tempo", sub: "Classico di Terramaini", odd: 1.45 },
-    { id: "gol_melis_lob",    label: "🤽 MELIS segna con palombella ignorante", sub: "Tocco morbido sotto l'incrocio", odd: 2.30 },
-    { id: "gol_proteste",     label: "🟥 Almeno un'espulsione per proteste in partita", sub: "Tensione agonistica in vasca", odd: 1.75 },
-    { id: "gol_ichnusa",      label: "🍺 Cassa di Ichnusa portata nello spogliatoio a fine gara", sub: "Terzo tempo assicurato", odd: 1.35 }
+    { id: "gol_olla_esordio", label: "OLLA segna in questa partita", sub: "Quota speciale nuovo innesto", odd: ollaOdd },
+    { id: "gol_pittotti_gol", label: "PITTOTTI sblocca il tabellino e segna", sub: "Primo gol stagionale", odd: pittottiOdd },
+    { id: "gol_cannas_urlo",  label: "Mister Chicco Cannas perde la voce entro il 2° tempo", sub: "Classico di Terramaini", odd: 1.45 },
+    { id: "gol_melis_lob",    label: "MELIS segna con palombella ignorante", sub: "Tocco morbido sotto l'incrocio", odd: 2.30 },
+    { id: "gol_proteste",     label: "Almeno un'espulsione per proteste in partita", sub: "Tensione agonistica in vasca", odd: 1.75 },
+    { id: "gol_ichnusa",      label: "Cassa di Ichnusa nello spogliatoio a fine gara", sub: "Terzo tempo assicurato", odd: 1.35 }
   ];
 
   return {
@@ -892,7 +933,13 @@ function switchTab(tabId) {
     el.classList.toggle("active", el.id === `tab-${tabId}`);
   });
   document.querySelectorAll(".nav-tab").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.tab === tabId);
+    const isActive = btn.dataset.tab === tabId;
+    btn.classList.toggle("active", isActive);
+    if (isActive) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
   });
   document.querySelectorAll(".mob-nav-btn").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.mobtab === tabId);
@@ -909,6 +956,14 @@ function switchTab(tabId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function scrollToPalinsesto() {
+  switchTab("betting");
+  const ws = document.getElementById("mainWorkspace");
+  if (ws) {
+    ws.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 function openMobileBetSlip() {
   const sidebar = document.getElementById("betslipSidebar");
   if (sidebar) {
@@ -923,6 +978,15 @@ function closeMobileBetSlip() {
   }
 }
 
+// Chiusura rapida modali e schedina mobile con tasto Esc
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeLoginModal();
+    closeConflictModal();
+    closeMobileBetSlip();
+  }
+});
+
 // ============================================================
 // 6. RENDERING TAB 1: PALINSESTO & SCOMMESSE (CON CUT-OFF)
 // ============================================================
@@ -935,13 +999,11 @@ function renderBettingTab() {
   if (!openMatches.length) {
     document.getElementById("matchSelectorBar").innerHTML = "";
     document.getElementById("featuredMatchBox").innerHTML = `
-      <div style="text-align:center;padding:28px 16px;">
-        <div style="font-size:2.4rem;margin-bottom:10px;">📅</div>
-        <h4 style="font-family:'Space Grotesk',sans-serif;font-size:1.25rem;margin-bottom:8px;">
-          In attesa del Calendario Ufficiale — Serie C
-        </h4>
-        <p class="panel-sub" style="max-width:540px;margin:0 auto;">
-          Le partite e le relative quote calcolate dall'AI saranno disponibili non appena verrà pubblicato il calendario ufficiale della stagione.
+      <div class="calendar-waiting-card" style="background:transparent;border:none;color:#ffffff;">
+        ${uiIcon("calendar")}
+        <h3 style="color:#ffffff;">In attesa del calendario ufficiale di Serie C</h3>
+        <p style="color:#bfd0e6;max-width:520px;font-size:0.88rem;">
+          Le partite e le relative quote statistiche saranno disponibili appena verrà pubblicato il calendario ufficiale della stagione.
         </p>
       </div>
     `;
@@ -950,7 +1012,7 @@ function renderBettingTab() {
     return;
   }
 
-  if (catTabs) catTabs.style.display = "flex";
+  if (catTabs) catTabs.style.display = "";
 
   if (!appState.selectedMatchId || !openMatches.some(m => m.id === appState.selectedMatchId)) {
     appState.selectedMatchId = openMatches[0].id;
@@ -964,14 +1026,23 @@ function renderBettingTab() {
     const homeTeam = m.isHome ? "Oppidum S. Cagliari" : m.opponent;
     const awayTeam = m.isHome ? m.opponent : "Oppidum S. Cagliari";
     const isClosed = isMatchBettingClosed(m);
+    const venueTag = isClosed
+      ? `${uiIcon("lock", "ui-icon-sm")}<span>Chiusa</span>`
+      : m.isHome
+        ? `${uiIcon("home", "ui-icon-sm")}<span>Casa</span>`
+        : `${uiIcon("plane", "ui-icon-sm")}<span>Trasferta</span>`;
     return `
-      <button type="button" class="match-pill ${m.id === activeMatch.id ? "active" : ""}" onclick="selectMatch('${esc(m.id)}')">
+      <button type="button" role="tab" aria-selected="${m.id === activeMatch.id ? "true" : "false"}" class="match-pill ${m.id === activeMatch.id ? "active" : ""}" onclick="selectMatch('${esc(m.id)}')">
         <div class="mp-date">
           <span>${esc(m.title)}</span>
-          <span>${isClosed ? "🔒 CHIUSA" : (m.isHome ? "🏠 CASA" : "✈️ FUORI")}</span>
+          <span class="mp-venue-tag">${venueTag}</span>
         </div>
         <div class="mp-teams">${esc(homeTeam)} vs ${esc(awayTeam)}</div>
-        <div class="mp-meta">1: <strong>${m.analysis.mainMarkets.odd1.toFixed(2)}</strong> · X: <strong>${m.analysis.mainMarkets.oddX.toFixed(2)}</strong> · 2: <strong>${m.analysis.mainMarkets.odd2.toFixed(2)}</strong></div>
+        <div class="mp-meta">
+          <span class="mp-odd-chip"><span class="mp-odd-k">1</span><strong>${m.analysis.mainMarkets.odd1.toFixed(2)}</strong></span>
+          <span class="mp-odd-chip"><span class="mp-odd-k">X</span><strong>${m.analysis.mainMarkets.oddX.toFixed(2)}</strong></span>
+          <span class="mp-odd-chip"><span class="mp-odd-k">2</span><strong>${m.analysis.mainMarkets.odd2.toFixed(2)}</strong></span>
+        </div>
       </button>
     `;
   }).join("");
@@ -981,44 +1052,46 @@ function renderBettingTab() {
 
   document.getElementById("featuredMatchBox").innerHTML = `
     <div class="fm-top">
-      <span>🏆 ${esc(activeMatch.title)}</span>
-      <span id="liveKickoffBanner" style="color:${closed ? '#f87171' : 'var(--gold)'};font-weight:700;">
-        ${activeMatch.isPreview ? "🗓️ In attesa del calendario ufficiale FIN" : formatKickoffCountdown(activeMatch.kickoffIso)}
+      <span class="fm-comp">${uiIcon("trophy", "ui-icon-sm")} ${esc(activeMatch.title)}</span>
+      <span id="liveKickoffBanner" class="fm-countdown ${closed ? "is-closed" : ""}">
+        ${uiIcon(closed ? "lock" : "clock", "ui-icon-sm")}
+        <span>${activeMatch.isPreview ? "In attesa del calendario ufficiale FIN" : formatKickoffCountdown(activeMatch.kickoffIso)}</span>
       </span>
     </div>
     ${activeMatch.isPreview ? `
-      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
-        <button type="button" class="btn btn-outline btn-sm" onclick="togglePreviewHomeAway('${jsStr(activeMatch.id)}')">
-          🔄 Simula ${activeMatch.isHome ? "in Trasferta ✈️" : "in Casa (Terramaini) 🏠"}
+      <div class="fm-preview-bar">
+        <button type="button" class="btn btn-dark-outline btn-sm" onclick="togglePreviewHomeAway('${jsStr(activeMatch.id)}')">
+          ${uiIcon("swap", "ui-icon-sm")}
+          <span>Simula ${activeMatch.isHome ? "in trasferta" : "in casa (Terramaini)"}</span>
         </button>
       </div>
     ` : ""}
     <div class="fm-teams">
       <div>
         <div class="fm-team-name">${esc(homeName)}</div>
-        <div class="fm-team-sub">${activeMatch.isHome ? "Piscina Terramaini · Rossoblù" : "Squadra Ospitante"}</div>
+        <div class="fm-team-sub">${activeMatch.isHome ? "Piscina Terramaini, Casa" : "Squadra ospitante"}</div>
       </div>
-      <div class="fm-vs">${closed ? "🔒" : "VS"}</div>
+      <div class="fm-vs">${closed ? uiIcon("lock", "ui-icon-sm") : "VS"}</div>
       <div>
         <div class="fm-team-name">${esc(awayName)}</div>
-        <div class="fm-team-sub">${activeMatch.isHome ? "Squadra Ospite" : "Oppidum in Trasferta"}</div>
+        <div class="fm-team-sub">${activeMatch.isHome ? "Squadra ospite" : "Oppidum in trasferta"}</div>
       </div>
     </div>
     <div class="ai-oracle-box">
       <div class="ai-oracle-header">
-        <span>🤖 Analisi Pre-Partita Oracolo AI</span>
-        <span>Gol Stimati AI: <strong>Oppidum ${an.lambdaOppidum}</strong> — <strong>${esc(activeMatch.opponent)} ${an.lambdaOpponent}</strong></span>
+        <span class="ai-oracle-title">${uiIcon("activity", "ui-icon-sm")} Stima statistica Poisson</span>
+        <span class="ai-oracle-xg">Gol attesi: <strong>Oppidum ${an.lambdaOppidum}</strong> — <strong>${esc(activeMatch.opponent)} ${an.lambdaOpponent}</strong></span>
       </div>
-      <div style="font-size:0.82rem;color:#cbd5e1;">📌 ${esc(an.rivalNote || "Sfida di campionato Serie C")}</div>
-      <div class="ai-prob-bar">
+      <div class="ai-oracle-note">${esc(an.rivalNote || "Sfida di campionato Serie C")}</div>
+      <div class="ai-prob-bar" aria-label="Probabilità esito finale 1 X 2">
         <div class="ai-prob-1" style="width:${an.prob1}%"></div>
         <div class="ai-prob-x" style="width:${an.probX}%"></div>
         <div class="ai-prob-2" style="width:${an.prob2}%"></div>
       </div>
       <div class="ai-prob-legend">
-        <span>1 (${esc(homeName)}): <strong>${an.prob1}%</strong></span>
-        <span>X (Pareggio): <strong>${an.probX}%</strong></span>
-        <span>2 (${esc(awayName)}): <strong>${an.prob2}%</strong></span>
+        <span class="legend-item"><span class="legend-swatch swatch-1"></span> 1 ${esc(homeName)}: <strong>${an.prob1}%</strong></span>
+        <span class="legend-item"><span class="legend-swatch swatch-x"></span> X Pareggio: <strong>${an.probX}%</strong></span>
+        <span class="legend-item"><span class="legend-swatch swatch-2"></span> 2 ${esc(awayName)}: <strong>${an.prob2}%</strong></span>
       </div>
     </div>
   `;
@@ -1033,9 +1106,15 @@ setInterval(() => {
   const openMatches = getSeasonMatches().filter(m => m.status === "open");
   const activeMatch = openMatches.find(m => m.id === appState.selectedMatchId) || openMatches[0];
   if (activeMatch) {
-    banner.textContent = activeMatch.isPreview
-      ? "🗓️ In attesa del calendario ufficiale FIN"
+    const span = banner.querySelector("span");
+    const txt = activeMatch.isPreview
+      ? "In attesa del calendario ufficiale FIN"
       : formatKickoffCountdown(activeMatch.kickoffIso);
+    if (span) {
+      span.textContent = txt;
+    } else {
+      banner.textContent = txt;
+    }
   }
 }, 1000);
 
@@ -1060,7 +1139,9 @@ function togglePreviewHomeAway(matchId) {
 function setMarketCategory(cat) {
   appState.activeMarketCategory = cat;
   document.querySelectorAll(".market-cat-btn").forEach(b => {
-    b.classList.toggle("active", b.dataset.cat === cat);
+    const isAct = b.dataset.cat === cat;
+    b.classList.toggle("active", isAct);
+    b.setAttribute("aria-pressed", isAct ? "true" : "false");
   });
   const matches = getSeasonMatches();
   const activeMatch = matches.find(m => m.id === appState.selectedMatchId) || matches[0];
@@ -1072,18 +1153,19 @@ function isPickSelected(matchId, marketKey) {
 }
 
 function oddButtonHtml(match, marketKey, label, sub, odd) {
+  const cleanLabel = cleanUiLabel(label);
   const sel = isPickSelected(match.id, marketKey) ? "selected" : "";
   const closed = isMatchBettingClosed(match);
   const matchTitle = match.isHome
     ? `Oppidum vs ${match.opponent}`
     : `${match.opponent} vs Oppidum`;
   return `
-    <button type="button" class="odd-btn ${sel}" ${closed ? "disabled style='opacity:0.45;cursor:not-allowed;'" : ""}
-      onclick="toggleBetPick('${jsStr(match.id)}', '${jsStr(matchTitle)}', '${jsStr(marketKey)}', '${jsStr(label)}', ${Number(odd)})">
-      <div>
-        <span class="odd-label">${esc(label)}</span>
+    <button type="button" class="odd-btn ${sel}" aria-pressed="${sel ? "true" : "false"}" ${closed ? "disabled" : ""}
+      onclick="toggleBetPick('${jsStr(match.id)}', '${jsStr(matchTitle)}', '${jsStr(marketKey)}', '${jsStr(cleanLabel)}', ${Number(odd)})">
+      <span class="odd-text">
+        <span class="odd-label">${esc(cleanLabel)}</span>
         ${sub ? `<span class="odd-sub">${esc(sub)}</span>` : ""}
-      </div>
+      </span>
       <span class="odd-val">${Number(odd).toFixed(2)}</span>
     </button>
   `;
@@ -1176,8 +1258,9 @@ function renderMarketsForMatch(match) {
 
   if (closed) {
     html += `
-      <div class="market-block" style="border-color:#ef4444;background:rgba(239,68,68,0.12);">
-        <strong style="color:#fca5a5;">🔒 Fischio d'inizio superato:</strong> le scommesse per questa partita sono chiuse e non vengono più conteggiate.
+      <div class="market-closed-alert">
+        ${uiIcon("lock")}
+        <span><strong>Fischio d'inizio superato:</strong> le scommesse per questa partita sono chiuse e non vengono più conteggiate.</span>
       </div>
     `;
   }
@@ -1186,37 +1269,37 @@ function renderMarketsForMatch(match) {
     html += `
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">🤽 Esito Finale 1X2 &amp; Doppia Chance</div>
+          <h3 class="market-block-title">Esito finale 1X2 e doppia chance</h3>
           <span class="market-badge">Valide fino al fischio d'inizio</span>
         </div>
         <div class="odds-grid">
-          ${oddButtonHtml(match, "1X2_1", `1 · ${homeName}`, `Prob. AI ${an.prob1}%`, mm.odd1)}
-          ${oddButtonHtml(match, "1X2_X", `X · Pareggio`, `Prob. AI ${an.probX}%`, mm.oddX)}
-          ${oddButtonHtml(match, "1X2_2", `2 · ${awayName}`, `Prob. AI ${an.prob2}%`, mm.odd2)}
-          ${oddButtonHtml(match, "DC_1X", `1X (${homeName}/Par.)`, "Doppia Chance", mm.odd1X)}
-          ${oddButtonHtml(match, "DC_X2", `X2 (Par./${awayName})`, "Doppia Chance", mm.oddX2)}
-          ${oddButtonHtml(match, "DC_12", `12 (No Pareggio)`, "Doppia Chance", mm.odd12)}
+          ${oddButtonHtml(match, "1X2_1", `1 — ${homeName}`, `Stima ${an.prob1}%`, mm.odd1)}
+          ${oddButtonHtml(match, "1X2_X", `X — Pareggio`, `Stima ${an.probX}%`, mm.oddX)}
+          ${oddButtonHtml(match, "1X2_2", `2 — ${awayName}`, `Stima ${an.prob2}%`, mm.odd2)}
+          ${oddButtonHtml(match, "DC_1X", `1X (${homeName} o pari)`, "Doppia chance", mm.odd1X)}
+          ${oddButtonHtml(match, "DC_X2", `X2 (Pari o ${awayName})`, "Doppia chance", mm.oddX2)}
+          ${oddButtonHtml(match, "DC_12", `12 (Nessun pareggio)`, "Doppia chance", mm.odd12)}
         </div>
       </div>
 
       <!-- 1. OVER / UNDER DINAMICO: TUTTO IL MATCH + CASA + TRASFERTA -->
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">🔢 Over / Under Gol — Seleziona il Range</div>
-          <span class="market-badge">${ouTotList.length} soglie Match · ${ouHomeList.length} Squadra</span>
+          <h3 class="market-block-title">Over / Under gol</h3>
+          <span class="market-badge">${ouTotList.length} soglie match, ${ouHomeList.length} squadra</span>
         </div>
 
         <!-- A) Tutto il Match -->
         <div class="sub-market-card">
           <div class="selector-row">
-            <label for="selOuMatch" class="selector-title" style="color:var(--gold);">
-              🤽 Somma Gol Tutto il Match (${esc(homeName)} + ${esc(awayName)})
+            <label for="selOuMatch" class="selector-title">
+              Somma gol totale (${esc(homeName)} + ${esc(awayName)})
             </label>
             <select id="selOuMatch" class="market-select"
               onchange="updateCustomMarketSelection('ouMatchLine', this.value, '${jsStr(match.id)}')">
               ${ouTotList.map(r => `
                 <option value="${r.line}" ${r.line === selTotRow.line ? "selected" : ""}>
-                  Soglia ${r.line} Gol (Over @${r.oddOver.toFixed(2)} · Under @${r.oddUnder.toFixed(2)})
+                  Soglia ${r.line} gol (Over ${r.oddOver.toFixed(2)} / Under ${r.oddUnder.toFixed(2)})
                 </option>
               `).join("")}
             </select>
@@ -1230,14 +1313,14 @@ function renderMarketsForMatch(match) {
         <!-- B) Squadra Casa -->
         <div class="sub-market-card">
           <div class="selector-row">
-            <label for="selOuHome" class="selector-title" style="color:#34d399;">
-              🏠 Gol Squadra Casa: ${esc(homeName)}
+            <label for="selOuHome" class="selector-title selector-title-home">
+              Gol squadra di casa: ${esc(homeName)}
             </label>
             <select id="selOuHome" class="market-select"
               onchange="updateCustomMarketSelection('ouHomeLine', this.value, '${jsStr(match.id)}')">
               ${ouHomeList.map(r => `
                 <option value="${r.line}" ${r.line === selHomeRow.line ? "selected" : ""}>
-                  Soglia ${r.line} Gol (Over @${r.oddOver.toFixed(2)} · Under @${r.oddUnder.toFixed(2)})
+                  Soglia ${r.line} gol (Over ${r.oddOver.toFixed(2)} / Under ${r.oddUnder.toFixed(2)})
                 </option>
               `).join("")}
             </select>
@@ -1249,16 +1332,16 @@ function renderMarketsForMatch(match) {
         </div>
 
         <!-- C) Squadra Trasferta -->
-        <div class="sub-market-card" style="margin-bottom:0;">
+        <div class="sub-market-card">
           <div class="selector-row">
-            <label for="selOuAway" class="selector-title" style="color:var(--oppidum-sky);">
-              ✈️ Gol Squadra Trasferta: ${esc(awayName)}
+            <label for="selOuAway" class="selector-title selector-title-away">
+              Gol squadra ospite: ${esc(awayName)}
             </label>
             <select id="selOuAway" class="market-select"
               onchange="updateCustomMarketSelection('ouAwayLine', this.value, '${jsStr(match.id)}')">
               ${ouAwayList.map(r => `
                 <option value="${r.line}" ${r.line === selAwayRow.line ? "selected" : ""}>
-                  Soglia ${r.line} Gol (Over @${r.oddOver.toFixed(2)} · Under @${r.oddUnder.toFixed(2)})
+                  Soglia ${r.line} gol (Over ${r.oddOver.toFixed(2)} / Under ${r.oddUnder.toFixed(2)})
                 </option>
               `).join("")}
             </select>
@@ -1273,48 +1356,48 @@ function renderMarketsForMatch(match) {
       <!-- 2. NUMERO ESATTO DI GOL SQUADRA / MATCH (SCELTO DALL'UTENTE, MINIMO 1, MAI ZERO) -->
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">🎯 Numero Esatto di Gol — Match &amp; Squadre</div>
-          <span class="market-badge">Minimo 1 Gol · No 0</span>
+          <h3 class="market-block-title">Numero esatto di gol</h3>
+          <span class="market-badge">Minimo 1 gol</span>
         </div>
 
         <div class="odds-grid scorers-grid">
           <div class="scorer-market-row">
             <div class="scorer-info">
-              <span class="scorer-name">🤽 Gol Esatti Match</span>
+              <span class="scorer-name">Gol esatti match</span>
               <span class="scorer-stat-pill">Attesi ~${Math.round(lamTot)}</span>
             </div>
             <div class="exact-input-row">
-              <label>Scegli Gol (min 1):</label>
-              <input type="number" min="1" max="45" value="${cs.exactMatchGoals}" class="exact-num-input"
+              <label for="exactMatchInput">Scegli gol (min 1):</label>
+              <input id="exactMatchInput" type="number" min="1" max="45" value="${cs.exactMatchGoals}" class="exact-num-input"
                 onchange="updateCustomMarketSelection('exactMatchGoals', this.value, '${jsStr(match.id)}')" />
             </div>
-            ${oddButtonHtml(match, `EXACT_GOALS_MATCH_${cs.exactMatchGoals}`, `Match: Esattamente ${cs.exactMatchGoals} Gol`, "Somma esatta gol a fine gara", oddExactMatch)}
+            ${oddButtonHtml(match, `EXACT_GOALS_MATCH_${cs.exactMatchGoals}`, `Match: esattamente ${cs.exactMatchGoals} gol`, "Somma gol a fine gara", oddExactMatch)}
           </div>
 
           <div class="scorer-market-row">
             <div class="scorer-info">
-              <span class="scorer-name">🏠 Gol Esatti ${esc(homeName)}</span>
-              <span class="scorer-stat-pill">Casa (~${Math.round(lamHome)})</span>
+              <span class="scorer-name">Gol esatti ${esc(homeName)}</span>
+              <span class="scorer-stat-pill">Casa ~${Math.round(lamHome)}</span>
             </div>
             <div class="exact-input-row">
-              <label>Scegli Gol (min 1):</label>
-              <input type="number" min="1" max="30" value="${cs.exactHomeGoals}" class="exact-num-input"
+              <label for="exactHomeInput">Scegli gol (min 1):</label>
+              <input id="exactHomeInput" type="number" min="1" max="30" value="${cs.exactHomeGoals}" class="exact-num-input"
                 onchange="updateCustomMarketSelection('exactHomeGoals', this.value, '${jsStr(match.id)}')" />
             </div>
-            ${oddButtonHtml(match, `EXACT_GOALS_HOME_${cs.exactHomeGoals}`, `${homeName}: Esattamente ${cs.exactHomeGoals} Gol`, "Numero esatto gol Casa", oddExactHome)}
+            ${oddButtonHtml(match, `EXACT_GOALS_HOME_${cs.exactHomeGoals}`, `${homeName}: esattamente ${cs.exactHomeGoals} gol`, "Gol squadra di casa", oddExactHome)}
           </div>
 
           <div class="scorer-market-row">
             <div class="scorer-info">
-              <span class="scorer-name">✈️ Gol Esatti ${esc(awayName)}</span>
-              <span class="scorer-stat-pill">Trasf. (~${Math.round(lamAway)})</span>
+              <span class="scorer-name">Gol esatti ${esc(awayName)}</span>
+              <span class="scorer-stat-pill">Trasf. ~${Math.round(lamAway)}</span>
             </div>
             <div class="exact-input-row">
-              <label>Scegli Gol (min 1):</label>
-              <input type="number" min="1" max="30" value="${cs.exactAwayGoals}" class="exact-num-input"
+              <label for="exactAwayInput">Scegli gol (min 1):</label>
+              <input id="exactAwayInput" type="number" min="1" max="30" value="${cs.exactAwayGoals}" class="exact-num-input"
                 onchange="updateCustomMarketSelection('exactAwayGoals', this.value, '${jsStr(match.id)}')" />
             </div>
-            ${oddButtonHtml(match, `EXACT_GOALS_AWAY_${cs.exactAwayGoals}`, `${awayName}: Esattamente ${cs.exactAwayGoals} Gol`, "Numero esatto gol Trasferta", oddExactAway)}
+            ${oddButtonHtml(match, `EXACT_GOALS_AWAY_${cs.exactAwayGoals}`, `${awayName}: esattamente ${cs.exactAwayGoals} gol`, "Gol squadra ospite", oddExactAway)}
           </div>
         </div>
       </div>
@@ -1322,42 +1405,42 @@ function renderMarketsForMatch(match) {
       <!-- 3. HANDICAP GOL — SIA NEGATIVI CHE POSITIVI PER CASA E TRASFERTA -->
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">⚖️ Handicap Gol — Casa o Trasferta (Negativi &amp; Positivi)</div>
-          <span class="market-badge">Handicap - (scarto) o Handicap + (vantaggio)</span>
+          <h3 class="market-block-title">Handicap gol</h3>
+          <span class="market-badge">Scarto negativo o vantaggio positivo</span>
         </div>
 
-        <div class="odds-grid scorers-grid">
+        <div class="odds-grid two-cols">
           <!-- Handicap Squadra Casa -->
-          <div class="sub-market-card" style="margin-bottom:0;">
+          <div class="sub-market-card">
             <div class="selector-row">
-              <label class="selector-title" style="color:var(--gold);">🏠 Handicap ${esc(homeName)} (Casa)</label>
-              <select class="market-select"
+              <label for="selHcpHome" class="selector-title selector-title-home">Handicap ${esc(homeName)} (Casa)</label>
+              <select id="selHcpHome" class="market-select"
                 onchange="updateCustomMarketSelection('hcpHomeLine', this.value, '${jsStr(match.id)}')">
                 ${hcpHomeList.map(r => `
                   <option value="${r.line}" ${r.line === selHcpHome.line ? "selected" : ""}>
-                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) → @${r.odd.toFixed(2)}
+                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) — ${r.odd.toFixed(2)}
                   </option>
                 `).join("")}
               </select>
             </div>
-            <div style="font-size:0.73rem;color:var(--text-muted);margin-bottom:8px;">ℹ️ ${esc(selHcpHome.desc)}</div>
+            <div class="selector-hint">${esc(selHcpHome.desc)}</div>
             ${oddButtonHtml(match, `HCP_HOME_${selHcpHome.line}`, `1 Handicap ${homeName} (${selHcpHome.lineStr})`, selHcpHome.desc, selHcpHome.odd)}
           </div>
 
           <!-- Handicap Squadra Trasferta -->
-          <div class="sub-market-card" style="margin-bottom:0;">
+          <div class="sub-market-card">
             <div class="selector-row">
-              <label class="selector-title" style="color:var(--oppidum-sky);">✈️ Handicap ${esc(awayName)} (Trasferta)</label>
-              <select class="market-select"
+              <label for="selHcpAway" class="selector-title selector-title-away">Handicap ${esc(awayName)} (Trasferta)</label>
+              <select id="selHcpAway" class="market-select"
                 onchange="updateCustomMarketSelection('hcpAwayLine', this.value, '${jsStr(match.id)}')">
                 ${hcpAwayList.map(r => `
                   <option value="${r.line}" ${r.line === selHcpAway.line ? "selected" : ""}>
-                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) → @${r.odd.toFixed(2)}
+                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) — ${r.odd.toFixed(2)}
                   </option>
                 `).join("")}
               </select>
             </div>
-            <div style="font-size:0.73rem;color:var(--text-muted);margin-bottom:8px;">ℹ️ ${esc(selHcpAway.desc)}</div>
+            <div class="selector-hint">${esc(selHcpAway.desc)}</div>
             ${oddButtonHtml(match, `HCP_AWAY_${selHcpAway.line}`, `2 Handicap ${awayName} (${selHcpAway.lineStr})`, selHcpAway.desc, selHcpAway.odd)}
           </div>
         </div>
@@ -1369,8 +1452,8 @@ function renderMarketsForMatch(match) {
     html += `
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">🎯 Quote Marcatori Oppidum (Max 1 selezione per giocatore)</div>
-          <span class="market-badge">1+ / 2+ / 3+ oppure Gol Esatti</span>
+          <h3 class="market-block-title">Marcatori Oppidum</h3>
+          <span class="market-badge">Max 1 selezione per giocatore</span>
         </div>
         <div class="odds-grid scorers-grid">
           ${an.scorerMarkets.map(sc => {
@@ -1378,20 +1461,20 @@ function renderMarketsForMatch(match) {
             const sel2 = isPickSelected(match.id, `SC_${sc.playerId}_2`) ? "selected" : "";
             const sel3 = isPickSelected(match.id, `SC_${sc.playerId}_3`) ? "selected" : "";
             const matchTitle = match.isHome ? `Oppidum vs ${match.opponent}` : `${match.opponent} vs Oppidum`;
-            const disAttr = closed ? "disabled style='opacity:0.45;cursor:not-allowed;'" : "";
+            const disAttr = closed ? "disabled" : "";
 
             const chosenExact = Math.max(1, parseInt(cs.playerExactGoals[sc.playerId], 10) || 1);
             const oddExactPlayer = computePlayerExactGoalsOdd(sc.expectedGoals || 0.25, chosenExact);
             const selExactP = isPickSelected(match.id, `SC_EXACT_${sc.playerId}_${chosenExact}`) ? "selected" : "";
-            const histStr = typeof sc.histGoals === "number" ? ` · ${sc.histGoals} gol sc. stag.` : "";
+            const histStr = typeof sc.histGoals === "number" ? `, ${sc.histGoals} gol prec.` : "";
 
             return `
               <div class="scorer-market-row">
                 <div class="scorer-info">
-                  <span class="scorer-name">🤽 ${esc(sc.name)}</span>
-                  <span class="scorer-stat-pill">${esc(sc.role)}${histStr} · xG ${sc.expectedGoals}</span>
+                  <span class="scorer-name">${esc(sc.name)}</span>
+                  <span class="scorer-stat-pill">${esc(sc.role)}${histStr} — xG ${sc.expectedGoals}</span>
                 </div>
-                <div style="font-size:0.68rem;color:var(--text-muted);font-weight:700;">Almeno N Gol (1+ / 2+ / 3+):</div>
+                <div class="scorer-sublabel">Almeno N gol (1+ / 2+ / 3+)</div>
                 <div class="scorer-odds-mini">
                   <button type="button" class="odd-btn ${sel1}" ${disAttr}
                     onclick="toggleBetPick('${jsStr(match.id)}', '${jsStr(matchTitle)}', 'SC_${jsStr(sc.playerId)}_1', '${jsStr(sc.name)} Segna 1+ Gol', ${sc.odd1Plus})">
@@ -1410,16 +1493,15 @@ function renderMarketsForMatch(match) {
                   </button>
                 </div>
 
-                <!-- GOL ESATTI DEL GIOCATORE IN PARTITA -->
-                <div style="border-top:1px dashed var(--border);padding-top:6px;margin-top:4px;">
-                  <div class="exact-input-row" style="margin-bottom:6px;">
-                    <label style="color:var(--gold);font-weight:700;">🎯 Gol Esatti (min 1):</label>
-                    <input type="number" min="1" max="15" value="${chosenExact}" class="exact-num-input"
+                <div class="scorer-exact-divider">
+                  <div class="exact-input-row">
+                    <label for="exactP_${esc(sc.playerId)}">Gol esatti (min 1):</label>
+                    <input id="exactP_${esc(sc.playerId)}" type="number" min="1" max="15" value="${chosenExact}" class="exact-num-input"
                       onchange="updateCustomMarketSelection('playerExactGoals', this.value, '${jsStr(match.id)}', '${jsStr(sc.playerId)}')" />
                   </div>
-                  <button type="button" class="odd-btn ${selExactP}" style="flex-direction:row;justify-content:space-between;padding:8px 10px;min-height:42px;" ${disAttr}
+                  <button type="button" class="odd-btn odd-btn-compact ${selExactP}" ${disAttr}
                     onclick="toggleBetPick('${jsStr(match.id)}', '${jsStr(matchTitle)}', 'SC_EXACT_${jsStr(sc.playerId)}_${chosenExact}', '${jsStr(sc.name)}: Esattamente ${chosenExact} Gol', ${oddExactPlayer})">
-                    <span class="odd-label">Esattamente ${chosenExact} Gol</span>
+                    <span class="odd-label">Esattamente ${chosenExact} gol</span>
                     <span class="odd-val">${oddExactPlayer.toFixed(2)}</span>
                   </button>
                 </div>
@@ -1436,8 +1518,8 @@ function renderMarketsForMatch(match) {
     html += `
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">🟥 Espulsioni — Falli Personali (Max 1 selezione per giocatore)</div>
-          <span class="market-badge">Solo 1 · Solo 2 · 3 Falli (Out) · 0 / 1+ / 2+</span>
+          <h3 class="market-block-title">Espulsioni e falli personali</h3>
+          <span class="market-badge">Max 1 selezione per giocatore</span>
         </div>
         <div class="odds-grid scorers-grid">
           ${exList.map(ex => {
@@ -1448,17 +1530,17 @@ function renderMarketsForMatch(match) {
             const sel1Plus = isPickSelected(match.id, `EX_${ex.playerId}_1`) ? "selected" : "";
             const sel2Plus = isPickSelected(match.id, `EX_${ex.playerId}_2`) ? "selected" : "";
             const matchTitle = match.isHome ? `Oppidum vs ${match.opponent}` : `${match.opponent} vs Oppidum`;
-            const disAttr = closed ? "disabled style='opacity:0.45;cursor:not-allowed;'" : "";
+            const disAttr = closed ? "disabled" : "";
             const oddEx1 = ex.oddExact1 || 2.50;
             const oddEx2 = ex.oddExact2 || 3.40;
             const oddEx0 = ex.oddExact0 || 2.20;
             return `
               <div class="scorer-market-row">
                 <div class="scorer-info">
-                  <span class="scorer-name">🟥 ${esc(ex.name)}</span>
+                  <span class="scorer-name">${esc(ex.name)}</span>
                   <span class="scorer-stat-pill">${esc(ex.role)}</span>
                 </div>
-                <div style="font-size:0.68rem;color:var(--gold);font-weight:700;margin-top:2px;">Numero Esatto di Falli:</div>
+                <div class="scorer-sublabel">Numero esatto di falli</div>
                 <div class="scorer-odds-mini">
                   <button type="button" class="odd-btn ${selEx1}" ${disAttr}
                     onclick="toggleBetPick('${jsStr(match.id)}', '${jsStr(matchTitle)}', 'EX_EXACT_${jsStr(ex.playerId)}_1', '${jsStr(ex.name)}: Solo 1 Fallo (Esatto)', ${oddEx1})">
@@ -1476,7 +1558,7 @@ function renderMarketsForMatch(match) {
                     <span class="odd-val">${ex.oddFoul3.toFixed(2)}</span>
                   </button>
                 </div>
-                <div style="font-size:0.68rem;color:var(--text-muted);font-weight:700;margin-top:2px;">Soglie Falli (0 / Almeno):</div>
+                <div class="scorer-sublabel">Soglie falli (0 / Almeno)</div>
                 <div class="scorer-odds-mini">
                   <button type="button" class="odd-btn ${selEx0}" ${disAttr}
                     onclick="toggleBetPick('${jsStr(match.id)}', '${jsStr(matchTitle)}', 'EX_EXACT_${jsStr(ex.playerId)}_0', '${jsStr(ex.name)}: 0 Falli (Netto)', ${oddEx0})">
@@ -1506,8 +1588,8 @@ function renderMarketsForMatch(match) {
     html += `
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">🧤 Speciale Portieri</div>
-          <span class="market-badge">Parate &amp; Rigori</span>
+          <h3 class="market-block-title">Speciale portieri</h3>
+          <span class="market-badge">Parate, rigori e gol</span>
         </div>
         <div class="odds-grid list-mobile">
           ${an.goalkeeperMarkets.map(gk =>
@@ -1522,8 +1604,8 @@ function renderMarketsForMatch(match) {
     html += `
       <div class="market-block">
         <div class="market-block-header">
-          <div class="market-block-title">🍺 Quote Goliardiche &amp; Spogliatoio</div>
-          <span class="market-badge">Solo per veri intenditori</span>
+          <h3 class="market-block-title">Speciali spogliatoio</h3>
+          <span class="market-badge">Quote goliardiche di squadra</span>
         </div>
         <div class="odds-grid list-mobile">
           ${an.goliardicMarkets.map(gm =>
@@ -1545,36 +1627,33 @@ function openConflictModal(newPickLabel, conflictingPicks, reason) {
   const body = document.getElementById("conflictModalBody");
   if (!modal || !body) {
     const names = conflictingPicks.map(p => p.label).join(", ");
-    showToast(`⛔ Non puoi selezionare "${esc(newPickLabel)}": va contro "${esc(names)}".`);
+    showToast(`Non puoi selezionare "${esc(newPickLabel)}": in contrasto con "${esc(names)}".`);
     return;
   }
 
   const listHtml = conflictingPicks.map(p => `
-    <div style="background:rgba(200,16,46,0.18);border:1px solid rgba(200,16,46,0.5);border-radius:8px;padding:8px 10px;margin-top:6px;font-weight:800;color:#fecaca;">
-      ❌ ${esc(p.label)}
-    </div>
+    <div class="conflict-pick-chip">${esc(p.label)}</div>
   `).join("");
 
   body.innerHTML = `
-    <p style="margin-bottom:8px;">
-      Non puoi selezionare <strong style="color:var(--gold);">"${esc(newPickLabel)}"</strong> perché va in contrasto con ${conflictingPicks.length > 1 ? "questi eventi già presenti" : "questo evento già presente"} in schedina:
+    <p>
+      Non puoi selezionare <strong>"${esc(newPickLabel)}"</strong> perché va in contrasto con ${conflictingPicks.length > 1 ? "questi eventi già presenti" : "questo evento già presente"} in schedina:
     </p>
-    <div style="margin-bottom:12px;">
-      ${listHtml}
-    </div>
-    <p style="font-size:0.82rem;color:#cbd5e1;background:rgba(255,255,255,0.04);border-left:3px solid var(--gold);padding:8px 10px;border-radius:4px;margin-bottom:8px;">
-      ℹ️ ${esc(reason)}
-    </p>
-    <p style="font-size:0.78rem;color:var(--text-muted);margin:0;">
-      Per selezionare questo evento, rimuovi prima dalla schedina ${conflictingPicks.length > 1 ? "gli eventi in conflitto" : "l'evento in conflitto"}.
+    <div>${listHtml}</div>
+    <p class="conflict-reason-box">${esc(reason)}</p>
+    <p class="panel-sub">
+      Rimuovi prima dalla schedina ${conflictingPicks.length > 1 ? "gli eventi in conflitto" : "l'evento in conflitto"} per selezionare questa quota.
     </p>
   `;
-  modal.style.display = "flex";
+  modal.classList.add("is-open");
+  modal.setAttribute("aria-hidden", "false");
 }
 
 function closeConflictModal() {
   const modal = document.getElementById("conflictModal");
-  if (modal) modal.style.display = "none";
+  if (!modal) return;
+  modal.classList.remove("is-open");
+  modal.setAttribute("aria-hidden", "true");
 }
 
 function getExclusiveMarketGroup(marketKey) {
@@ -1785,7 +1864,7 @@ function toggleBetPick(matchId, matchTitle, marketKey, label, odd) {
   const matches = getSeasonMatches();
   const match = matches.find(m => m.id === matchId);
   if (isMatchBettingClosed(match)) {
-    showToast("⛔ Scommesse chiuse per questa partita: il fischio d'inizio è già passato!");
+    showToast("Scommesse chiuse per questa partita: il fischio d'inizio è già passato.");
     return;
   }
 
@@ -1856,8 +1935,8 @@ function renderBetSlip() {
   if (!appState.betSlip.length) {
     bodyEl.innerHTML = `
       <div class="betslip-empty">
-        <div style="font-size:2rem;margin-bottom:6px;">🎫</div>
-        Clicca sulle quote della partita per comporre la tua schedina (valida fino al fischio d'inizio).
+        <div class="betslip-empty-icon">${uiIcon("ticket")}</div>
+        <div>Seleziona una o più quote dalla partita per comporre la tua schedina.</div>
       </div>
     `;
     return;
@@ -1873,11 +1952,13 @@ function renderBetSlip() {
       ${appState.betSlip.map(item => `
         <div class="bs-item">
           <div class="bs-item-top">
-            <span>🤽 ${esc(item.matchTitle)}</span>
-            <button type="button" class="bs-remove" onclick="removeBetPick('${esc(item.id)}')">✕</button>
+            <span>${esc(item.matchTitle)}</span>
+            <button type="button" class="bs-remove" onclick="removeBetPick('${esc(item.id)}')" aria-label="Rimuovi ${esc(item.label)}">
+              ${uiIcon("x", "ui-icon-sm")}
+            </button>
           </div>
           <div class="bs-pick">
-            <span>${esc(item.label)}</span>
+            <span>${esc(cleanUiLabel(item.label))}</span>
             <span class="bs-odd">${item.odd.toFixed(2)}</span>
           </div>
         </div>
@@ -1886,7 +1967,7 @@ function renderBetSlip() {
 
     <div class="betslip-summary">
       <div class="field">
-        <label for="betStakeInput">Puntata (Crediti 🪙)</label>
+        <label for="betStakeInput">Puntata (crediti)</label>
         <input type="number" id="betStakeInput" min="1" max="1000" value="${currentStake}" oninput="updateBetSlipMath()" />
       </div>
       <div class="stake-quick-btns">
@@ -1896,22 +1977,25 @@ function renderBetSlip() {
         <button type="button" class="stake-q-btn" onclick="setQuickStake(50)">50 Cr.</button>
       </div>
       <div class="bs-row">
-        <span>Quota Totale (${appState.betSlip.length > 1 ? "Multipla" : "Singola"}):</span>
+        <span>Quota totale (${appState.betSlip.length > 1 ? "Multipla" : "Singola"})</span>
         <span class="bs-total-odd" id="bsTotalOddVal">${totalOdd.toFixed(2)}</span>
       </div>
       <div class="bs-row">
-        <span>Vincita Potenziale:</span>
-        <span class="bs-payout" id="bsPayoutVal">${potentialWin} Crediti</span>
+        <span>Vincita potenziale</span>
+        <span class="bs-payout" id="bsPayoutVal">${potentialWin} crediti</span>
       </div>
-      <button type="button" class="btn btn-gold btn-block" onclick="placeBetSlip()">
-        🔥 Gioca Schedina!
+      <button type="button" class="btn btn-accent btn-block" onclick="placeBetSlip()">
+        ${uiIcon("check", "ui-icon-sm")}
+        <span>Gioca schedina</span>
       </button>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="betslip-secondary-actions">
         <button type="button" class="btn btn-whatsapp btn-sm" onclick="shareCurrentSlipWhatsApp()">
-          📲 WhatsApp
+          ${uiIcon("share", "ui-icon-sm")}
+          <span>WhatsApp</span>
         </button>
         <button type="button" class="btn btn-outline btn-sm" onclick="clearBetSlip()">
-          🗑️ Svuota
+          ${uiIcon("trash", "ui-icon-sm")}
+          <span>Svuota</span>
         </button>
       </div>
     </div>
@@ -1926,7 +2010,7 @@ function updateBetSlipMath() {
   const oddEl = document.getElementById("bsTotalOddVal");
   const payEl = document.getElementById("bsPayoutVal");
   if (oddEl) oddEl.textContent = totalOdd.toFixed(2);
-  if (payEl) payEl.textContent = `${potentialWin} Crediti`;
+  if (payEl) payEl.textContent = `${potentialWin} crediti`;
 }
 
 function placeBetSlip() {
@@ -1935,7 +2019,7 @@ function placeBetSlip() {
   if (!currentUser) {
     closeMobileBetSlip();
     openLoginModal();
-    showToast("🔑 Fai prima l'accesso rapido con il tuo nome per giocare la schedina!");
+    showToast("Accedi prima con il tuo nome per registrare la schedina.");
     return;
   }
 
@@ -1944,7 +2028,7 @@ function placeBetSlip() {
   for (const pick of appState.betSlip) {
     const m = matches.find(x => x.id === pick.matchId);
     if (isMatchBettingClosed(m)) {
-      showToast(`⛔ Scommessa non conteggiata: la partita "${esc(pick.matchTitle)}" è già iniziata!`);
+      showToast(`Scommessa non conteggiata: "${esc(pick.matchTitle)}" è già iniziata.`);
       appState.betSlip = appState.betSlip.filter(x => x.matchId !== pick.matchId);
       renderBettingTab();
       renderBetSlip();
@@ -1958,7 +2042,7 @@ function placeBetSlip() {
   const stake = stakeInput ? Math.max(1, parseInt(stakeInput.value, 10) || 10) : 10;
 
   if (user.credits < stake) {
-    showToast(`⚠️ Crediti insufficienti (${user.credits} Cr. disponibili)!`);
+    showToast(`Crediti insufficienti (${user.credits} Cr. disponibili).`);
     return;
   }
 
@@ -2000,7 +2084,7 @@ function placeBetSlip() {
   renderBettingTab();
   renderBetSlip();
   renderLeaderboardTab();
-  showToast(`✅ Schedina registrata nella <strong>${primaryMatchday}ª Giornata</strong> per <strong>${esc(user.name)}</strong>!`);
+  showToast(`Schedina registrata nella <strong>${primaryMatchday}ª Giornata</strong> per <strong>${esc(user.name)}</strong>.`);
 }
 
 function shareCurrentSlipWhatsApp() {
@@ -2033,17 +2117,17 @@ function renderLeaderboardTab() {
   const lbBody = document.getElementById("bettorsLeaderboardBody");
   if (lbBody) {
     lbBody.innerHTML = sorted.map((u, idx) => {
-      const medal = idx === 0 ? "🥇 1°" : idx === 1 ? "🥈 2°" : idx === 2 ? "🥉 3°" : `${idx + 1}°`;
+      const rankClass = idx === 0 ? "rank-1" : idx === 1 ? "rank-2" : idx === 2 ? "rank-3" : "";
       const net = u.credits - STARTING_CREDITS;
       const netStr = net > 0 ? `+${net}` : `${net}`;
       return `
         <tr>
-          <td style="font-weight:900;">${medal}</td>
-          <td><strong>👤 ${esc(u.name)}</strong></td>
-          <td style="color:var(--gold);font-weight:900;">${u.credits} Cr.</td>
-          <td style="color:${net >= 0 ? '#34d399' : '#f87171'};font-weight:800;">${netStr}</td>
-          <td class="hide-mobile" style="color:#34d399;font-weight:700;">${u.wins || 0}</td>
-          <td class="hide-mobile" style="color:#f87171;font-weight:700;">${u.losses || 0}</td>
+          <td><span class="rank-pill ${rankClass}">${idx + 1}°</span></td>
+          <td><strong>${esc(u.name)}</strong></td>
+          <td class="num-col"><span class="val-credits">${u.credits} Cr.</span></td>
+          <td class="num-col ${net >= 0 ? "val-pos" : "val-neg"}">${netStr}</td>
+          <td class="num-col hide-mobile val-pos">${u.wins || 0}</td>
+          <td class="num-col hide-mobile val-neg">${u.losses || 0}</td>
         </tr>
       `;
     }).join("");
@@ -2063,15 +2147,16 @@ function renderLeaderboardTab() {
   // Barra filtro Giornata per Giornata
   const activeFilter = appState.selectedHistoryMatchday;
   const filterBarHtml = `
-    <div class="market-category-tabs" style="margin-bottom:16px;">
+    <div class="market-category-tabs">
       <button type="button" class="market-cat-btn ${activeFilter === 'ALL' ? 'active' : ''}" onclick="setHistoryMatchdayFilter('ALL')">
-        📅 Tutte le Giornate (${slips.length})
+        ${uiIcon("calendar", "ui-icon-sm")}
+        <span>Tutte le giornate (${slips.length})</span>
       </button>
       ${allMatchdays.map(md => {
         const count = slips.filter(s => Number(s.matchday || 1) === md).length;
         return `
           <button type="button" class="market-cat-btn ${Number(activeFilter) === md ? 'active' : ''}" onclick="setHistoryMatchdayFilter(${md})">
-            🤽 ${md}ª Giornata (${count})
+            <span>${md}ª Giornata (${count})</span>
           </button>
         `;
       }).join("")}
@@ -2079,7 +2164,7 @@ function renderLeaderboardTab() {
   `;
 
   if (!slips.length) {
-    slipsBox.innerHTML = filterBarHtml + `<p class="panel-sub">Nessuna schedina ancora giocata. Fai il login e piazza la tua giocata prima del fischio d'inizio!</p>`;
+    slipsBox.innerHTML = filterBarHtml + `<p class="panel-sub">Nessuna schedina ancora giocata. Accedi con il tuo nome e piazza la tua giocata prima del fischio d'inizio.</p>`;
     return;
   }
 
@@ -2096,9 +2181,9 @@ function renderLeaderboardTab() {
 
     if (!mdSlips.length) {
       return `
-        <div class="market-block" style="margin-bottom:14px;">
-          <div class="market-block-header">
-            <div class="market-block-title">📅 ${esc(headerLabel)}</div>
+        <div class="slip-day-block">
+          <div class="slip-day-header">
+            <h3 class="slip-day-title">${esc(headerLabel)}</h3>
             <span class="market-badge">0 schedine</span>
           </div>
           <p class="panel-sub">Nessuna scommessa registrata per questa giornata.</p>
@@ -2107,37 +2192,40 @@ function renderLeaderboardTab() {
     }
 
     return `
-      <div class="market-block" style="margin-bottom:16px;border-color:var(--border-strong);">
-        <div class="market-block-header" style="border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
-          <div class="market-block-title" style="color:var(--gold);font-size:1rem;">
-            📅 ${esc(headerLabel)}
-          </div>
-          <span class="market-badge">${mdSlips.length} ${mdSlips.length === 1 ? "schedina giocata" : "schedine giocate"}</span>
+      <div class="slip-day-block">
+        <div class="slip-day-header">
+          <h3 class="slip-day-title">${esc(headerLabel)}</h3>
+          <span class="market-badge">${mdSlips.length} ${mdSlips.length === 1 ? "schedina" : "schedine"}</span>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="slip-list">
           ${mdSlips.map(s => {
             const statusBadge = s.status === "open"
-              ? `<span class="badge badge-open">✅ IN CORSO</span>`
+              ? `<span class="badge badge-open">In corso</span>`
               : s.status === "won"
-                ? `<span class="badge badge-won">🏆 VINTA (+${s.potentialPayout} Cr.)</span>`
-                : `<span class="badge badge-lost">❌ PERSA (-${s.stake} Cr.)</span>`;
+                ? `<span class="badge badge-won">Vinta (+${s.potentialPayout} Cr.)</span>`
+                : `<span class="badge badge-lost">Persa (-${s.stake} Cr.)</span>`;
 
             return `
-              <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              <div class="slip-history-card">
+                <div class="slip-history-top">
                   <div>
-                    <strong>👤 ${esc(s.userName)}</strong>
-                    <span class="panel-sub" style="margin-left:6px;">🕒 ${esc(s.createdAt)}</span>
+                    <strong>${esc(s.userName)}</strong>
+                    <span class="panel-sub" style="margin-left:8px;display:inline;">${esc(s.createdAt)}</span>
                   </div>
                   <div>${statusBadge}</div>
                 </div>
-                <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:8px;display:flex;flex-direction:column;gap:3px;">
-                  ${s.picks.map(p => `<div>• <strong>${esc(p.label)}</strong> <span style="color:var(--gold);font-weight:700;">@${p.odd.toFixed(2)}</span></div>`).join("")}
+                <div class="slip-history-picks">
+                  ${s.picks.map(p => `
+                    <div class="slip-history-pick-row">
+                      <span>${esc(cleanUiLabel(p.label))}</span>
+                      <span class="slip-history-odd">${p.odd.toFixed(2)}</span>
+                    </div>
+                  `).join("")}
                 </div>
-                <div style="font-size:0.78rem;color:var(--text-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;border-top:1px solid var(--border);padding-top:6px;">
-                  <span>Puntata: <strong>${s.stake} Cr.</strong> · Quota Totale: <strong>${s.totalOdd.toFixed(2)}</strong></span>
-                  <span>Vincita Potenziale: <strong style="color:var(--gold)">${s.potentialPayout} Crediti</strong></span>
+                <div class="slip-history-footer">
+                  <span>Puntata: <strong>${s.stake} Cr.</strong> — Quota totale: <strong>${s.totalOdd.toFixed(2)}</strong></span>
+                  <span>Vincita potenziale: <strong class="val-credits">${s.potentialPayout} crediti</strong></span>
                 </div>
               </div>
             `;
@@ -2164,19 +2252,17 @@ function renderRosterAndPresenzeTab() {
       const isOpp = t.name.toUpperCase().includes("OPPIDUM");
       const diff = t.gf - t.ga;
       return `
-        <tr style="${isOpp ? 'background:rgba(200,16,46,0.25);font-weight:700;' : ''}">
+        <tr class="${isOpp ? "row-oppidum" : ""}">
           <td><strong>${i + 1}</strong></td>
-          <td>
-            <strong>${esc(t.name)}</strong>
-          </td>
-          <td style="font-weight:900;color:var(--gold);">${t.pts}</td>
-          <td>${t.played}</td>
-          <td class="hide-mobile">${t.w}</td>
-          <td class="hide-mobile">${t.d}</td>
-          <td class="hide-mobile">${t.l}</td>
-          <td class="hide-mobile">${t.gf}</td>
-          <td class="hide-mobile">${t.ga}</td>
-          <td>${diff > 0 ? "+" + diff : diff}</td>
+          <td><strong>${esc(t.name)}</strong></td>
+          <td class="num-col"><span class="val-credits">${t.pts}</span></td>
+          <td class="num-col">${t.played}</td>
+          <td class="num-col hide-mobile">${t.w}</td>
+          <td class="num-col hide-mobile">${t.d}</td>
+          <td class="num-col hide-mobile">${t.l}</td>
+          <td class="num-col hide-mobile">${t.gf}</td>
+          <td class="num-col hide-mobile">${t.ga}</td>
+          <td class="num-col">${diff > 0 ? "+" + diff : diff}</td>
         </tr>
       `;
     }).join("");
@@ -2188,22 +2274,20 @@ function renderRosterAndPresenzeTab() {
     const cal = HISTORICAL_AI_REFERENCE.officialCalendar || [];
     if (!cal.length) {
       calContainer.innerHTML = `
-        <div class="market-block" style="text-align:center;padding:20px 14px;">
-          <div style="font-size:1.8rem;margin-bottom:6px;">🗓️</div>
-          <h4 style="font-family:'Space Grotesk',sans-serif;font-size:1.05rem;margin-bottom:6px;">
-            Calendario Ufficiale in fase di pubblicazione
-          </h4>
-          <p class="panel-sub" style="max-width:560px;margin:0 auto 14px;">
-            Non appena la federazione pubblicherà il calendario ufficiale delle 18 giornate (Andata e Ritorno), tutte le date e gli orari del fischio d'inizio compariranno in questa sezione.
+        <div class="calendar-waiting-card">
+          <div class="betslip-empty-icon">${uiIcon("calendar")}</div>
+          <h3>Calendario ufficiale in fase di pubblicazione</h3>
+          <p class="panel-sub">
+            Appena la federazione pubblicherà il calendario delle 18 giornate (Andata e Ritorno), tutte le date e gli orari del fischio d'inizio compariranno qui.
           </p>
-          <div class="hero-kpis" style="max-width:560px;margin:0 auto;">
-            <div class="kpi-box" style="text-align:center;">
-              <div class="kpi-val" style="font-size:1.05rem;">1ª - 9ª Giornata</div>
-              <div class="kpi-lbl">Girone d'Andata</div>
+          <div class="calendar-phases">
+            <div class="calendar-phase-box">
+              <div class="calendar-phase-val">1ª – 9ª Giornata</div>
+              <div class="calendar-phase-lbl">Girone d'andata</div>
             </div>
-            <div class="kpi-box" style="text-align:center;">
-              <div class="kpi-val" style="font-size:1.05rem;">10ª - 18ª Giornata</div>
-              <div class="kpi-lbl">Girone di Ritorno</div>
+            <div class="calendar-phase-box">
+              <div class="calendar-phase-val">10ª – 18ª Giornata</div>
+              <div class="calendar-phase-lbl">Girone di ritorno</div>
             </div>
           </div>
         </div>
@@ -2222,15 +2306,15 @@ function renderRosterAndPresenzeTab() {
       const sc = scorerMap.get(p.id);
       const ex = exclMap.get(p.id);
       const baseOddStr = p.isGk
-        ? `Gol @15.0 · 1+F @${ex ? ex.oddFoul1.toFixed(2) : "—"}`
-        : `Gol @${sc ? sc.odd1Plus.toFixed(2) : "—"} · 1+F @${ex ? ex.oddFoul1.toFixed(2) : "—"}`;
+        ? `Gol 15.00 / 1+F ${ex ? ex.oddFoul1.toFixed(2) : "—"}`
+        : `Gol ${sc ? sc.odd1Plus.toFixed(2) : "—"} / 1+F ${ex ? ex.oddFoul1.toFixed(2) : "—"}`;
       const capBadge = p.leadership === "Capitano"
-        ? ` <span class="badge badge-gk" title="Capitano">© CAP</span>`
+        ? ` <span class="badge badge-gk" title="Capitano">Capitano</span>`
         : p.leadership === "Vice Capitano"
-          ? ` <span class="badge badge-open" title="Vice Capitano">VICE CAP</span>`
+          ? ` <span class="badge badge-open" title="Vice Capitano">Vice Cap.</span>`
           : "";
       const foulLogStr = p.foulHistory && p.foulHistory.length
-        ? `<div style="font-size:0.68rem;color:var(--text-muted);">${p.foulHistory.join(" · ")}</div>`
+        ? `<div class="player-card-fouls-log">${p.foulHistory.join(" / ")}</div>`
         : "";
 
       return `
@@ -2238,17 +2322,17 @@ function renderRosterAndPresenzeTab() {
           <td class="hide-mobile"><strong>${idx + 1}</strong></td>
           <td><strong>${esc(p.name)}</strong>${capBadge}</td>
           <td><span class="badge ${p.isGk ? 'badge-gk' : 'badge-active'}">${esc(p.role)}</span></td>
-          <td style="font-weight:700;color:var(--oppidum-sky);">${p.newSeasonApps}</td>
-          <td style="font-weight:800;color:var(--gold);">${p.newSeasonGoals}</td>
-          <td style="font-weight:700;color:#f87171;">
-            ${p.newSeasonFouls || 0} falli
+          <td class="num-col">${p.newSeasonApps}</td>
+          <td class="num-col"><span class="val-credits">${p.newSeasonGoals}</span></td>
+          <td>
+            <span class="val-neg">${p.newSeasonFouls || 0} falli</span>
             ${p.newSeasonOuts ? `<span class="badge badge-lost" style="margin-left:4px;">${p.newSeasonOuts} Out</span>` : ""}
             ${foulLogStr}
           </td>
-          <td style="color:#cbd5e1;font-size:0.78rem;">
+          <td class="num-col">
             ${p.isGk ? "—" : `<strong>${p.histGoals}</strong> gol`}
           </td>
-          <td class="hide-mobile" style="font-weight:800;color:var(--gold);font-size:0.78rem;">${baseOddStr}</td>
+          <td class="hide-mobile" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--cobalt);font-size:0.8rem;">${baseOddStr}</td>
         </tr>
       `;
     }).join("");
@@ -2261,36 +2345,35 @@ function renderRosterAndPresenzeTab() {
       const ex = exclMap.get(p.id);
       const cardClass = p.isGk ? "gk-card" : "";
       const roleBadge = p.isGk
-        ? `<span class="badge badge-gk">🧤 PORTIERE</span>`
-        : `<span class="badge badge-active">🤽 ${esc(p.role.toUpperCase())}</span>`;
+        ? `<span class="badge badge-gk">Portiere</span>`
+        : `<span class="badge badge-active">${esc(p.role)}</span>`;
       const capBadge = p.leadership === "Capitano"
-        ? `<span class="badge badge-gk" style="margin-left:5px;">© CAPITANO</span>`
+        ? `<span class="badge badge-gk">Capitano</span>`
         : p.leadership === "Vice Capitano"
-          ? `<span class="badge badge-open" style="margin-left:5px;">VICE CAPITANO</span>`
+          ? `<span class="badge badge-open">Vice Cap.</span>`
           : "";
       const seasonFoulHistory = p.foulHistory && p.foulHistory.length
-        ? p.foulHistory.join(" · ")
+        ? p.foulHistory.join(" / ")
         : "Nessuna gara giocata in stagione";
 
       return `
         <div class="player-card ${cardClass}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-            <div>
-              <strong style="font-size:1.02rem;">${esc(p.name)}</strong>
+          <div class="player-card-head">
+            <div class="player-card-name">
+              <span>${esc(p.name)}</span>
               ${capBadge}
             </div>
             ${roleBadge}
           </div>
-          <div class="panel-sub" style="display:flex;flex-direction:column;gap:3px;">
-            <div>⚽ <strong>Stagione:</strong> ${p.newSeasonGoals} gol · <strong style="color:#fca5a5;">${p.newSeasonFouls || 0} falli</strong> (${p.newSeasonApps} pres.)</div>
-            ${!p.isGk ? `<div>📚 <strong>Storico Gol:</strong> ${p.histGoals} gol</div>` : ""}
-            <div style="font-size:0.72rem;color:var(--text-muted);">🟥 Storico falli stagione: ${esc(seasonFoulHistory)}</div>
+          <div class="player-card-stats">
+            <div><strong>Stagione:</strong> ${p.newSeasonGoals} gol, <span class="val-neg">${p.newSeasonFouls || 0} falli</span> (${p.newSeasonApps} pres.)</div>
+            ${!p.isGk ? `<div><strong>Storico gol:</strong> ${p.histGoals} gol</div>` : ""}
+            <div class="player-card-fouls-log">Falli stagione: ${esc(seasonFoulHistory)}</div>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid var(--border);font-size:0.78rem;">
+          <div class="player-card-odds">
             ${p.isGk
-              ? `<span>⚽ Gol Portiere: <strong style="color:var(--gold);">@15.00</strong></span><span>🟥 1+ Fallo: <strong style="color:#fca5a5;">@${ex ? ex.oddFoul1.toFixed(2) : "—"}</strong></span>`
-              : `<span>🎯 Gol: <strong style="color:var(--gold);">@${sc ? sc.odd1Plus.toFixed(2) : "—"}</strong></span>
-                 <span>🟥 1+ Fallo: <strong style="color:#fca5a5;">@${ex ? ex.oddFoul1.toFixed(2) : "—"}</strong></span>`
+              ? `<span>Gol portiere <strong>15.00</strong></span><span>1+ Fallo <strong>${ex ? ex.oddFoul1.toFixed(2) : "—"}</strong></span>`
+              : `<span>Gol 1+ <strong>${sc ? sc.odd1Plus.toFixed(2) : "—"}</strong></span><span>1+ Fallo <strong>${ex ? ex.oddFoul1.toFixed(2) : "—"}</strong></span>`
             }
           </div>
         </div>
