@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>OPPIDUM BET — Serie C Girone 6 | Oppidum Sport Cagliari ASD</title>
+  <title>OPPIDUM BET · Serie C Girone 6 | Oppidum Sport Cagliari ASD</title>
   <meta name="description" content="Portale pronostici e quote statistiche per la stagione di Serie C Girone 6 dell'Oppidum Sport Cagliari ASD." />
   <meta name="theme-color" content="#FFFFFF" id="themeColorMeta" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202-6" />
+  <link rel="stylesheet" href="css/style.css?v=20261203-2" />
 </head>
 <body>
   <a href="#mainWorkspace" class="skip-link">Vai al contenuto principale</a>
@@ -75,41 +75,39 @@
     </div>
   </header>
 
-  <!-- FULL-BLEED EDITORIAL SCENE HERO (PISCINA TERRAMAINI) -->
-  <section class="hero-scene" id="top" data-enter>
-    <div class="hero-media" aria-hidden="true">
-      <img
-        src="images/foto_pallanuoto_2.jpg"
-        alt="La squadra Oppidum Sport Cagliari a bordo vasca nella piscina di Terramaini"
-        class="hero-photo"
-        width="1600"
-        height="1067"
-        fetchpriority="high"
-      />
-      <div class="hero-scrim"></div>
-      <div class="hero-bottom-fade"></div>
-    </div>
-
-    <div class="hero-inner">
-      <div class="hero-lead">
-        <p class="hero-context">Serie C Maschile, Girone 6 — Piscina Terramaini</p>
+  <!-- ASYMMETRIC EDITORIAL MATCHDAY STAGE (PISCINA TERRAMAINI) -->
+  <section class="matchday-stage" id="top" data-enter>
+    <div class="stage-inner">
+      <div class="stage-copy">
+        <p class="stage-kicker">Serie C Maschile, Girone 6 · Piscina Terramaini</p>
         <h1>Pronostici di squadra per la stagione dell'<span translate="no">Oppidum Cagliari</span></h1>
-        <p class="hero-copy">
-          Entra con il tuo nome, ricevi 100&nbsp;crediti virtuali e gioca sulle quote statistiche della squadra fino al fischio d'inizio
+        <p class="stage-lead">
+          Entra con il tuo nome, ricevi 100&nbsp;crediti virtuali e gioca sulle quote statistiche fino al fischio d'inizio.
         </p>
-        <div class="hero-actions">
-          <button type="button" id="heroPrimaryCta" class="btn btn-accent" onclick="openLoginModal()">
+        <div class="stage-actions">
+          <button type="button" id="heroPrimaryCta" class="btn btn-primary" onclick="openLoginModal()">
             <span>Accedi e gioca</span>
           </button>
-          <button type="button" class="btn btn-hero-ghost" onclick="scrollToPalinsesto()">
+          <button type="button" id="heroSecondaryCta" class="btn btn-outline" onclick="scrollToPalinsesto()">
             <span>Vai al palinsesto</span>
           </button>
         </div>
       </div>
+
+      <div class="stage-photo-frame">
+        <img
+          src="images/foto_pallanuoto_2.jpg"
+          alt="La squadra Oppidum Sport Cagliari a bordo vasca nella piscina di Terramaini"
+          class="stage-photo"
+          width="1600"
+          height="1067"
+          fetchpriority="high"
+        />
+      </div>
     </div>
   </section>
 
-  <!-- MAIN WORKSPACE (RISES CLEANLY OVER THE HERO SCENE) -->
+  <!-- MAIN SPORTSBOOK DESK (HAIRLINE-DIVIDED 2-COLUMN SHELL) -->
   <main class="app-container" id="mainWorkspace" tabindex="-1">
     <div class="workspace-main">
 
@@ -117,69 +115,65 @@
            TAB 1: SCOMMESSE & QUOTE STATISTICHE
            ======================================================== -->
       <section class="tab-panel active" id="tab-betting" aria-label="Palinsesto quote e scommesse">
-        <div class="panel-card panel-lead">
-          <div class="panel-header">
-            <div>
-              <h2 class="panel-title">Palinsesto Serie C</h2>
-              <p class="panel-sub">
-                Giocate aperte fino al fischio d'inizio di ogni gara, con controllo automatico degli eventi incompatibili
-              </p>
-            </div>
-            <div class="panel-meta-strip" aria-label="Regole principali">
-              <span class="mono-num">100&nbsp;crediti iniziali</span>
-              <span class="meta-sep" aria-hidden="true"></span>
-              <span class="mono-num">10&nbsp;squadre Girone&nbsp;6</span>
-            </div>
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Palinsesto Serie C</h2>
+            <p class="section-sub">
+              Giocate aperte fino al fischio d'inizio di ogni gara, con controllo automatico degli eventi incompatibili
+            </p>
           </div>
-
-          <div class="match-selector-bar" id="matchSelectorBar" role="tablist" aria-label="Seleziona partita"></div>
-
-          <!-- DOUBLE-BEZEL TELEMETRY SCOREBOARD SHELL -->
-          <div class="bezel-shell scoreboard-shell">
-            <div class="featured-match" id="featuredMatchBox"></div>
+          <div class="section-meta-strip" aria-label="Regole principali">
+            <span class="mono-num">100&nbsp;crediti iniziali</span>
+            <span class="meta-sep" aria-hidden="true"></span>
+            <span class="mono-num">10&nbsp;squadre Girone&nbsp;6</span>
           </div>
-
-          <!-- FILTRI CATEGORIE MERCATI -->
-          <div class="market-category-tabs" role="tablist" aria-label="Filtra mercati">
-            <button type="button" class="market-cat-btn active" data-cat="all" aria-pressed="true" onclick="setMarketCategory('all')">
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-              <span>Tutte le quote</span>
-            </button>
-            <button type="button" class="market-cat-btn" data-cat="main" aria-pressed="false" onclick="setMarketCategory('main')">
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-              <span>Esito 1X2 e gol</span>
-            </button>
-            <button type="button" class="market-cat-btn" data-cat="scorers" aria-pressed="false" onclick="setMarketCategory('scorers')">
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" x2="12" y1="3" y2="5"/><line x1="12" x2="12" y1="19" y2="21"/><line x1="3" x2="5" y1="12" y2="12"/><line x1="19" x2="21" y1="12" y2="12"/></svg>
-              <span>Marcatori</span>
-            </button>
-            <button type="button" class="market-cat-btn" data-cat="exclusions" aria-pressed="false" onclick="setMarketCategory('exclusions')">
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="12" height="18" x="6" y="3" rx="2"/><line x1="12" x2="12" y1="8" y2="12"/><circle cx="12" cy="16" r="0.8" fill="currentColor"/></svg>
-              <span>Espulsioni</span>
-            </button>
-            <button type="button" class="market-cat-btn" data-cat="gk" aria-pressed="false" onclick="setMarketCategory('gk')">
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
-              <span>Portieri</span>
-            </button>
-            <button type="button" class="market-cat-btn" data-cat="goliardic" aria-pressed="false" onclick="setMarketCategory('goliardic')">
-              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 11h1a3 3 0 0 1 0 6h-1"/><path d="M9 12v6"/><path d="M13 12v6"/><path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 3 11 3s2 .5 3 .5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"/><path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/></svg>
-              <span>Spogliatoio</span>
-            </button>
-          </div>
-
-          <div id="marketsContainer"></div>
         </div>
+
+        <div class="match-selector-bar" id="matchSelectorBar" role="tablist" aria-label="Seleziona partita"></div>
+
+        <!-- MATCH SCOREBOARD & POISSON BAR -->
+        <div class="featured-match" id="featuredMatchBox"></div>
+
+        <!-- FILTRI CATEGORIE MERCATI -->
+        <div class="market-category-tabs" role="tablist" aria-label="Filtra mercati">
+          <button type="button" class="market-cat-btn active" data-cat="all" aria-pressed="true" onclick="setMarketCategory('all')">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span>Tutte le quote</span>
+          </button>
+          <button type="button" class="market-cat-btn" data-cat="main" aria-pressed="false" onclick="setMarketCategory('main')">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            <span>Esito 1X2 e gol</span>
+          </button>
+          <button type="button" class="market-cat-btn" data-cat="scorers" aria-pressed="false" onclick="setMarketCategory('scorers')">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" x2="12" y1="3" y2="5"/><line x1="12" x2="12" y1="19" y2="21"/><line x1="3" x2="5" y1="12" y2="12"/><line x1="19" x2="21" y1="12" y2="12"/></svg>
+            <span>Marcatori</span>
+          </button>
+          <button type="button" class="market-cat-btn" data-cat="exclusions" aria-pressed="false" onclick="setMarketCategory('exclusions')">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="12" height="18" x="6" y="3" rx="2"/><line x1="12" x2="12" y1="8" y2="12"/><circle cx="12" cy="16" r="0.8" fill="currentColor"/></svg>
+            <span>Espulsioni</span>
+          </button>
+          <button type="button" class="market-cat-btn" data-cat="gk" aria-pressed="false" onclick="setMarketCategory('gk')">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            <span>Portieri</span>
+          </button>
+          <button type="button" class="market-cat-btn" data-cat="goliardic" aria-pressed="false" onclick="setMarketCategory('goliardic')">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 11h1a3 3 0 0 1 0 6h-1"/><path d="M9 12v6"/><path d="M13 12v6"/><path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 3 11 3s2 .5 3 .5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"/><path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/></svg>
+            <span>Spogliatoio</span>
+          </button>
+        </div>
+
+        <div id="marketsContainer"></div>
       </section>
 
       <!-- ========================================================
            TAB 2: CLASSIFICA SCOMMETTITORI & SCHEDINE
            ======================================================== -->
       <section class="tab-panel" id="tab-leaderboard" aria-label="Classifica scommettitori e storico schedine">
-        <div class="panel-card panel-lead">
-          <div class="panel-header">
+        <div class="desk-section">
+          <div class="section-header">
             <div>
-              <h2 class="panel-title">Classifica scommettitori</h2>
-              <p class="panel-sub">Ogni profilo parte da 100&nbsp;crediti virtuali; valgono solo le schedine giocate prima dell'inizio gara</p>
+              <h2 class="section-title">Classifica scommettitori</h2>
+              <p class="section-sub">Ogni profilo parte da 100&nbsp;crediti virtuali; valgono solo le schedine giocate prima dell'inizio gara</p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" onclick="openLoginModal()">
               <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" x2="20" y1="8" y2="14"/><line x1="23" x2="17" y1="11" y2="11"/></svg>
@@ -204,11 +198,11 @@
           </div>
         </div>
 
-        <div class="panel-card">
-          <div class="panel-header">
+        <div class="desk-section">
+          <div class="section-header">
             <div>
-              <h2 class="panel-title">Storico schedine</h2>
-              <p class="panel-sub">Giocate registrate prima del fischio d'inizio, divise per giornata</p>
+              <h2 class="section-title">Storico schedine</h2>
+              <p class="section-sub">Giocate registrate prima del fischio d'inizio, divise per giornata</p>
             </div>
           </div>
           <div id="allSlipsHistoryBox"></div>
@@ -220,8 +214,8 @@
            ======================================================== -->
       <section class="tab-panel" id="tab-roster" aria-label="Girone 6, calendario e rosa Oppidum">
 
-        <!-- BANNER EDITORIALE SQUADRA -->
-        <div class="club-editorial-card panel-lead">
+        <!-- INTESTAZIONE EDITORIALE SQUADRA -->
+        <div class="club-editorial-row">
           <div class="club-editorial-media">
             <img
               src="images/foto_pallanuoto_1.jpg"
@@ -233,7 +227,7 @@
             />
           </div>
           <div class="club-editorial-body">
-            <span class="editorial-tag">C.R. Sardegna — Serie C</span>
+            <span class="editorial-tag">C.R. Sardegna · Serie C</span>
             <h2>Girone 6 e rosa <span translate="no">Oppidum Sport Cagliari</span></h2>
             <p>
               Classifica provvisoria delle 10 società iscritte, stato del calendario ufficiale FIN e statistiche complete dei 19 giocatori in rosa tra campionato in corso e storico.
@@ -242,11 +236,11 @@
         </div>
 
         <!-- 1. CLASSIFICA PROVVISORIA DELLE SQUADRE -->
-        <div class="panel-card">
-          <div class="panel-header">
+        <div class="desk-section">
+          <div class="section-header">
             <div>
-              <h2 class="panel-title">Classifica provvisoria — Girone 6</h2>
-              <p class="panel-sub">
+              <h2 class="section-title">Classifica provvisoria Girone 6</h2>
+              <p class="section-sub">
                 Le 10 società iscritte al Girone 6 della Serie C Maschile
               </p>
             </div>
@@ -274,11 +268,11 @@
         </div>
 
         <!-- 2. CALENDARIO CAMPIONATO -->
-        <div class="panel-card">
-          <div class="panel-header">
+        <div class="desk-section">
+          <div class="section-header">
             <div>
-              <h2 class="panel-title">Calendario campionato</h2>
-              <p class="panel-sub">
+              <h2 class="section-title">Calendario campionato</h2>
+              <p class="section-sub">
                 Programma delle 18 giornate di andata e ritorno, aggiornato alla pubblicazione ufficiale FIN
               </p>
             </div>
@@ -287,11 +281,11 @@
         </div>
 
         <!-- 3. TUTTI I GIOCATORI CON LE STATISTICHE -->
-        <div class="panel-card">
-          <div class="panel-header">
+        <div class="desk-section">
+          <div class="section-header">
             <div>
-              <h2 class="panel-title">Rosa e statistiche giocatori</h2>
-              <p class="panel-sub">
+              <h2 class="section-title">Rosa e statistiche giocatori</h2>
+              <p class="section-sub">
                 Tutti i 19 giocatori con ruolo, presenze, gol, falli della stagione in corso e storico complessivo
               </p>
             </div>
@@ -322,40 +316,48 @@
 
     </div>
 
-    <!-- RIGHT SIDEBAR / MOBILE BOTTOM SHEET: DOUBLE-BEZEL SCHEDINA -->
+    <!-- RIGHT TINTED TICKET RAIL (DESKTOP) / iOS BOTTOM SHEET (MOBILE) -->
     <aside class="betslip-sidebar" id="betslipSidebar" aria-label="La tua schedina" onclick="if(event.target===this) closeMobileBetSlip()">
-      <div class="bezel-shell betslip-shell">
-        <div class="betslip-card">
-          <div class="betslip-header-wrap">
-            <div class="betslip-handle" aria-hidden="true"></div>
-            <div class="betslip-header">
-              <div class="betslip-title">
-                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
-                <span>La tua schedina</span>
-                <span class="betslip-count mono-num" id="betslipCount" aria-live="polite">0</span>
-              </div>
-              <button type="button" class="betslip-close-mobile" onclick="closeMobileBetSlip()" aria-label="Chiudi schedina">
-                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
-                <span>Chiudi</span>
-              </button>
+      <div class="betslip-card">
+        <div class="betslip-header-wrap">
+          <div class="betslip-handle" aria-hidden="true"></div>
+          <div class="betslip-header">
+            <div class="betslip-title">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+              <span>La tua schedina</span>
+              <span class="betslip-count mono-num" id="betslipCount" aria-live="polite">0</span>
             </div>
+            <button type="button" class="betslip-close-mobile" onclick="closeMobileBetSlip()" aria-label="Chiudi schedina">
+              <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+              <span>Chiudi</span>
+            </button>
           </div>
-          <div class="betslip-body-wrap" id="betslipBody"></div>
         </div>
+        <div class="betslip-body-wrap" id="betslipBody"></div>
       </div>
     </aside>
   </main>
 
-  <!-- MOBILE APP BOTTOM NAVIGATION BAR -->
+  <!-- MOBILE FLOATING TICKET BAR (SEPARATE FROM NAVIGATION TABS PER APPLE HIG) -->
+  <div class="mobile-ticket-bar-wrap" id="mobileTicketBarWrap">
+    <button type="button" id="mobileTicketBar" class="mobile-ticket-bar" onclick="openMobileBetSlip()" aria-label="Apri la tua schedina">
+      <span class="mtb-left">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+        <span class="mtb-label">Schedina</span>
+        <span class="mtb-count mono-num" id="mobSlipCount" aria-live="polite">0</span>
+      </span>
+      <span class="mtb-right">
+        <span class="mtb-summary mono-num" id="mobSlipSummary">Vuota</span>
+        <svg class="ui-icon ui-icon-sm mtb-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+      </span>
+    </button>
+  </div>
+
+  <!-- PURE 3-TAB MOBILE NAVIGATION BAR (APPLE HIG: NAVIGATION ONLY) -->
   <nav class="mobile-bottom-nav" aria-label="Navigazione mobile">
-    <button type="button" class="mob-nav-btn active" data-mobtab="betting" onclick="switchTab('betting')">
+    <button type="button" class="mob-nav-btn active" data-mobtab="betting" aria-current="page" onclick="switchTab('betting')">
       <svg class="mob-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
       <span>Quote</span>
-    </button>
-    <button type="button" class="mob-nav-btn" data-mobtab="betslip" onclick="openMobileBetSlip()">
-      <svg class="mob-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
-      <span>Schedina</span>
-      <span class="mob-slip-badge mono-num" id="mobSlipCount" aria-live="polite">0</span>
     </button>
     <button type="button" class="mob-nav-btn" data-mobtab="leaderboard" onclick="switchTab('leaderboard')">
       <svg class="mob-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
@@ -435,7 +437,7 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <strong translate="no">OPPIDUM BET</strong> — <span translate="no">Oppidum Sport Cagliari ASD</span>, Serie C Girone 6 (C.R. Sardegna)
+        <strong translate="no">OPPIDUM BET</strong> · <span translate="no">Oppidum Sport Cagliari ASD</span>, Serie C Girone 6 (C.R. Sardegna)
       </div>
       <div class="footer-meta">
         <span>Gioco goliardico gratuito riservato alla squadra con crediti virtuali. Nessun denaro reale coinvolto.</span>
@@ -444,6 +446,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261202-6"></script>
+  <script src="js/app.js?v=20261203-2"></script>
 </body>
 </html>

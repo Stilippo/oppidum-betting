@@ -219,7 +219,7 @@ function formatKickoffCountdown(kickoffIso) {
   });
 
   if (diff <= 0) {
-    return `Scommesse chiuse — fischio superato (${formattedDate})`;
+    return `Scommesse chiuse: fischio superato (${formattedDate})`;
   }
 
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -227,7 +227,7 @@ function formatKickoffCountdown(kickoffIso) {
   const mins = Math.floor((diff / (1000 * 60)) % 60);
   const secs = Math.floor((diff / 1000) % 60);
 
-  return `Chiude al fischio (${formattedDate}) — ${days}g ${hours}h ${mins}m ${secs}s`;
+  return `Chiude al fischio (${formattedDate}): ${days}g ${hours}h ${mins}m ${secs}s`;
 }
 
 // ============================================================
@@ -378,6 +378,7 @@ function renderAuthHeader() {
   const user = getCurrentUser();
   const container = document.getElementById("authUserWidget");
   const heroCta = document.getElementById("heroPrimaryCta");
+  const heroSecondary = document.getElementById("heroSecondaryCta");
   if (!container) return;
 
   if (!user) {
@@ -391,6 +392,10 @@ function renderAuthHeader() {
       heroCta.innerHTML = `<span>Accedi e gioca</span>`;
       heroCta.setAttribute("onclick", "openLoginModal()");
     }
+    if (heroSecondary) {
+      heroSecondary.innerHTML = `<span>Vai al palinsesto</span>`;
+      heroSecondary.setAttribute("onclick", "scrollToPalinsesto()");
+    }
   } else {
     container.innerHTML = `
       <div class="wallet-bar">
@@ -400,8 +405,12 @@ function renderAuthHeader() {
       </div>
     `;
     if (heroCta) {
-      heroCta.innerHTML = `<span>Apri le quote</span>`;
+      heroCta.innerHTML = `<span>Vai al palinsesto</span>`;
       heroCta.setAttribute("onclick", "scrollToPalinsesto()");
+    }
+    if (heroSecondary) {
+      heroSecondary.innerHTML = `<span>Classifica</span>`;
+      heroSecondary.setAttribute("onclick", "switchTab('leaderboard')");
     }
   }
 }
@@ -990,8 +999,18 @@ function switchTab(tabId, opts = {}) {
     }
   });
   document.querySelectorAll(".mob-nav-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.mobtab === targetTab);
+    const isActive = btn.dataset.mobtab === targetTab;
+    btn.classList.toggle("active", isActive);
+    if (isActive) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
   });
+  const ticketBarWrap = document.getElementById("mobileTicketBarWrap");
+  if (ticketBarWrap) {
+    ticketBarWrap.hidden = (targetTab !== "betting" && appState.betSlip.length === 0);
+  }
   const container = document.getElementById("mainWorkspace");
   if (container) {
     const showSidebar = (targetTab === "betting");
@@ -1137,7 +1156,7 @@ function renderBettingTab() {
     <div class="ai-oracle-box">
       <div class="ai-oracle-header">
         <span class="ai-oracle-title">${uiIcon("activity", "ui-icon-sm")} Stima statistica Poisson</span>
-        <span class="ai-oracle-xg">Gol attesi: <strong>Oppidum ${an.lambdaOppidum}</strong> — <strong>${esc(activeMatch.opponent)} ${an.lambdaOpponent}</strong></span>
+        <span class="ai-oracle-xg">Gol attesi: <strong>Oppidum ${an.lambdaOppidum}</strong> vs <strong>${esc(activeMatch.opponent)} ${an.lambdaOpponent}</strong></span>
       </div>
       <div class="ai-oracle-note">${esc(an.rivalNote || "Sfida di campionato Serie C")}</div>
       <div class="ai-prob-bar" aria-label="Probabilità esito finale 1 X 2">
@@ -1330,9 +1349,9 @@ function renderMarketsForMatch(match) {
           <span class="market-badge">Valide fino al fischio d'inizio</span>
         </div>
         <div class="odds-grid">
-          ${oddButtonHtml(match, "1X2_1", `1 — ${homeName}`, `Stima ${an.prob1}%`, mm.odd1)}
-          ${oddButtonHtml(match, "1X2_X", `X — Pareggio`, `Stima ${an.probX}%`, mm.oddX)}
-          ${oddButtonHtml(match, "1X2_2", `2 — ${awayName}`, `Stima ${an.prob2}%`, mm.odd2)}
+          ${oddButtonHtml(match, "1X2_1", `1 · ${homeName}`, `Stima ${an.prob1}%`, mm.odd1)}
+          ${oddButtonHtml(match, "1X2_X", `X · Pareggio`, `Stima ${an.probX}%`, mm.oddX)}
+          ${oddButtonHtml(match, "1X2_2", `2 · ${awayName}`, `Stima ${an.prob2}%`, mm.odd2)}
           ${oddButtonHtml(match, "DC_1X", `1X (${homeName} o pari)`, "Doppia chance", mm.odd1X)}
           ${oddButtonHtml(match, "DC_X2", `X2 (Pari o ${awayName})`, "Doppia chance", mm.oddX2)}
           ${oddButtonHtml(match, "DC_12", `12 (Nessun pareggio)`, "Doppia chance", mm.odd12)}
@@ -1475,7 +1494,7 @@ function renderMarketsForMatch(match) {
                 onchange="updateCustomMarketSelection('hcpHomeLine', this.value, '${jsStr(match.id)}')">
                 ${hcpHomeList.map(r => `
                   <option value="${r.line}" ${r.line === selHcpHome.line ? "selected" : ""}>
-                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) — ${r.odd.toFixed(2)}
+                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) · ${r.odd.toFixed(2)}
                   </option>
                 `).join("")}
               </select>
@@ -1492,7 +1511,7 @@ function renderMarketsForMatch(match) {
                 onchange="updateCustomMarketSelection('hcpAwayLine', this.value, '${jsStr(match.id)}')">
                 ${hcpAwayList.map(r => `
                   <option value="${r.line}" ${r.line === selHcpAway.line ? "selected" : ""}>
-                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) — ${r.odd.toFixed(2)}
+                    Handicap ${r.lineStr} (${r.line < 0 ? "Vince di " + Math.ceil(Math.abs(r.line)) + "+ gol" : "Vantaggio " + r.lineStr + " gol"}) · ${r.odd.toFixed(2)}
                   </option>
                 `).join("")}
               </select>
@@ -1529,7 +1548,7 @@ function renderMarketsForMatch(match) {
               <div class="scorer-market-row">
                 <div class="scorer-info">
                   <span class="scorer-name">${esc(sc.name)}</span>
-                  <span class="scorer-stat-pill">${esc(sc.role)}${histStr} — xG ${sc.expectedGoals}</span>
+                  <span class="scorer-stat-pill">${esc(sc.role)}${histStr} · xG ${sc.expectedGoals}</span>
                 </div>
                 <div class="scorer-sublabel">Almeno N gol (1+ / 2+ / 3+)</div>
                 <div class="scorer-odds-mini">
@@ -1999,13 +2018,25 @@ function setQuickStake(amount) {
 function renderBetSlip() {
   const countEl = document.getElementById("betslipCount");
   const mobCountEl = document.getElementById("mobSlipCount");
+  const mobSummaryEl = document.getElementById("mobSlipSummary");
+  const mobBarEl = document.getElementById("mobileTicketBar");
+  const mobWrapEl = document.getElementById("mobileTicketBarWrap");
   const bodyEl = document.getElementById("betslipBody");
-  if (mobCountEl) mobCountEl.textContent = appState.betSlip.length;
+  const pickCount = appState.betSlip.length;
+
+  if (mobCountEl) mobCountEl.textContent = pickCount;
+  if (mobBarEl) mobBarEl.classList.toggle("has-picks", pickCount > 0);
+  if (mobWrapEl) {
+    const isBettingActive = document.getElementById("tab-betting")?.classList.contains("active");
+    mobWrapEl.hidden = (!isBettingActive && pickCount === 0);
+  }
+
   if (!countEl || !bodyEl) return;
 
-  countEl.textContent = appState.betSlip.length;
+  countEl.textContent = pickCount;
 
-  if (!appState.betSlip.length) {
+  if (!pickCount) {
+    if (mobSummaryEl) mobSummaryEl.textContent = "Vuota";
     bodyEl.innerHTML = `
       <div class="betslip-empty">
         <div class="betslip-empty-icon">${uiIcon("ticket")}</div>
@@ -2022,6 +2053,7 @@ function renderBetSlip() {
   const currentStake = stakeInput ? Math.max(1, parseInt(stakeInput.value, 10) || 10) : 10;
   const totalOdd = appState.betSlip.reduce((acc, item) => acc * item.odd, 1);
   const potentialWin = Math.round(currentStake * totalOdd);
+  if (mobSummaryEl) mobSummaryEl.textContent = `Quota ${totalOdd.toFixed(2)} · Apri`;
 
   bodyEl.innerHTML = `
     <div class="betslip-items">
@@ -2152,7 +2184,7 @@ function placeBetSlip() {
     const primaryMatchday = appState.betSlip[0]?.matchday || 1;
     const refMatch = matches.find(m => m.matchday === primaryMatchday) || matches[0];
     const matchdayLabel = refMatch
-      ? `${primaryMatchday}ª Giornata — ${refMatch.isHome ? "Oppidum vs " + refMatch.opponent : refMatch.opponent + " vs Oppidum"}`
+      ? `${primaryMatchday}ª Giornata · ${refMatch.isHome ? "Oppidum vs " + refMatch.opponent : refMatch.opponent + " vs Oppidum"}`
       : `${primaryMatchday}ª Giornata`;
 
     user.credits -= stake;
@@ -2282,7 +2314,7 @@ function renderLeaderboardTab() {
     const mdSlips = slips.filter(s => Number(s.matchday || 1) === md);
     const mdMatch = matches.find(m => Number(m.matchday) === md);
     const headerLabel = mdMatch
-      ? `${md}ª Giornata — ${mdMatch.isHome ? "Oppidum S. Cagliari vs " + mdMatch.opponent : mdMatch.opponent + " vs Oppidum S. Cagliari"}`
+      ? `${md}ª Giornata · ${mdMatch.isHome ? "Oppidum S. Cagliari vs " + mdMatch.opponent : mdMatch.opponent + " vs Oppidum S. Cagliari"}`
       : (mdSlips[0]?.matchdayLabel || `${md}ª Giornata`);
 
     if (!mdSlips.length) {
@@ -2335,7 +2367,7 @@ function renderLeaderboardTab() {
                   `).join("")}
                 </div>
                 <div class="slip-history-footer">
-                  <span>Puntata: <strong>${s.stake} Cr.</strong> — Quota totale: <strong>${s.totalOdd.toFixed(2)}</strong></span>
+                  <span>Puntata: <strong>${s.stake} Cr.</strong> · Quota totale: <strong>${s.totalOdd.toFixed(2)}</strong></span>
                   <span>Vincita potenziale: <strong class="val-credits">${s.potentialPayout} crediti</strong></span>
                 </div>
               </div>
@@ -2443,7 +2475,7 @@ function renderRosterAndPresenzeTab() {
           <td class="num-col hide-mobile">
             ${p.isGk ? "—" : `<strong>${p.histGoals}</strong> gol`}
           </td>
-          <td class="hide-mobile" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--cobalt);font-size:0.8rem;">${baseOddStr}</td>
+          <td class="hide-mobile mono-num" style="font-weight:600;color:var(--cobalt-ink);font-size:0.8rem;">${baseOddStr}</td>
         </tr>
       `;
     }).join("");
