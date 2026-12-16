@@ -1,15 +1,16 @@
 /* ============================================================
    OPPIDUM BET — Serie C Girone 6 (C.R. Sardegna)
+   Stagione 2026–2027 (18 giornate ufficiali)
    - Blocco automatico scommesse al fischio d'inizio (kickoffIso)
    - Classifica provvisoria, Calendario e Statistiche Giocatori
-   - Scommettitore 1..5 e 2 partite di esempio con quote AI
+   - Scommettitore 1..5 e calendario ufficiale con quote AI
    ============================================================ */
 
 const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v26",
+  MATCHES: "oppidum_season_matches_v27",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18"
 };
 
@@ -82,7 +83,206 @@ const HISTORICAL_AI_REFERENCE = {
     { id: "pittotti",   name: "PITTOTTI",   role: "Centroboa", isGk: false, histGoals: 0,  histFouls: 1,  histApps: 1,  note: "Centroboa" },
     { id: "olla",       name: "OLLA",       role: "Fascia",    isGk: false, histGoals: 0,  histFouls: 0,  histApps: 0,  note: "Giocatore di Fascia" }
   ],
-  officialCalendar: []
+  officialCalendar: [
+    {
+      day: 1,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "17:30", kickoffIso: "2026-12-19T17:30:00+01:00", venue: "Comunale, Dolianova (CA)", home: "R.N. CAGLIARI", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "18:30", kickoffIso: "2026-12-19T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "20:30", kickoffIso: "2026-12-19T20:30:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "21:45", kickoffIso: "2026-12-19T21:45:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "24 feb 2027", shortDate: "24 feb", time: "19:30", kickoffIso: "2027-02-24T19:30:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 2,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "09 gen 2027", shortDate: "09 gen", time: "15:30", kickoffIso: "2027-01-09T15:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "09 gen 2027", shortDate: "09 gen", time: "16:00", kickoffIso: "2027-01-09T16:00:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "09 gen 2027", shortDate: "09 gen", time: "17:00", kickoffIso: "2027-01-09T17:00:00+01:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null },
+        { dateLabel: "09 gen 2027", shortDate: "09 gen", time: "20:00", kickoffIso: "2027-01-09T20:00:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null },
+        { dateLabel: "16 gen 2027", shortDate: "16 gen", time: "15:30", kickoffIso: "2027-01-16T15:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "AQUADEMIA", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 3,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "09 gen 2027", shortDate: "09 gen", time: "18:00", kickoffIso: "2027-01-09T18:00:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "16 gen 2027", shortDate: "16 gen", time: "17:00", kickoffIso: "2027-01-16T17:00:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "16 gen 2027", shortDate: "16 gen", time: "18:30", kickoffIso: "2027-01-16T18:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
+        { dateLabel: "16 gen 2027", shortDate: "16 gen", time: "18:45", kickoffIso: "2027-01-16T18:45:00+01:00", venue: "Zero9, Roma", home: "LAZIO PALLANUOTO", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "16 gen 2027", shortDate: "16 gen", time: "19:00", kickoffIso: "2027-01-16T19:00:00+01:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 4,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "23 gen 2027", shortDate: "23 gen", time: "14:00", kickoffIso: "2027-01-23T14:00:00+01:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "23 gen 2027", shortDate: "23 gen", time: "15:30", kickoffIso: "2027-01-23T15:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "23 gen 2027", shortDate: "23 gen", time: "17:00", kickoffIso: "2027-01-23T17:00:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "23 gen 2027", shortDate: "23 gen", time: "19:00", kickoffIso: "2027-01-23T19:00:00+01:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "23 gen 2027", shortDate: "23 gen", time: "21:00", kickoffIso: "2027-01-23T21:00:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 5,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "30 gen 2027", shortDate: "30 gen", time: "15:30", kickoffIso: "2027-01-30T15:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null },
+        { dateLabel: "30 gen 2027", shortDate: "30 gen", time: "17:00", kickoffIso: "2027-01-30T17:00:00+01:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "30 gen 2027", shortDate: "30 gen", time: "17:00", kickoffIso: "2027-01-30T17:00:00+01:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null },
+        { dateLabel: "30 gen 2027", shortDate: "30 gen", time: "18:30", kickoffIso: "2027-01-30T18:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "03 feb 2027", shortDate: "03 feb", time: "20:30", kickoffIso: "2027-02-03T20:30:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 6,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "06 feb 2027", shortDate: "06 feb", time: "16:15", kickoffIso: "2027-02-06T16:15:00+01:00", venue: "SdN Casaleno, Frosinone", home: "LAZIO PALLANUOTO", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "06 feb 2027", shortDate: "06 feb", time: "17:00", kickoffIso: "2027-02-06T17:00:00+01:00", venue: "Wellness Town, Roma", home: "ANACONDA PALLANUOTO", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "06 feb 2027", shortDate: "06 feb", time: "18:30", kickoffIso: "2027-02-06T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "06 feb 2027", shortDate: "06 feb", time: "19:00", kickoffIso: "2027-02-06T19:00:00+01:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
+        { dateLabel: "07 feb 2027", shortDate: "07 feb", time: "00:00", timeTbd: true, kickoffIso: "2027-02-07T00:00:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 7,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "13 feb 2027", shortDate: "13 feb", time: "17:00", kickoffIso: "2027-02-13T17:00:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
+        { dateLabel: "13 feb 2027", shortDate: "13 feb", time: "17:00", kickoffIso: "2027-02-13T17:00:00+01:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "13 feb 2027", shortDate: "13 feb", time: "17:00", kickoffIso: "2027-02-13T17:00:00+01:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "13 feb 2027", shortDate: "13 feb", time: "18:30", kickoffIso: "2027-02-13T18:30:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "13 feb 2027", shortDate: "13 feb", time: "18:30", kickoffIso: "2027-02-13T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 8,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "20 feb 2027", shortDate: "20 feb", time: "14:00", kickoffIso: "2027-02-20T14:00:00+01:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 feb 2027", shortDate: "20 feb", time: "16:45", kickoffIso: "2027-02-20T16:45:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 feb 2027", shortDate: "20 feb", time: "17:00", kickoffIso: "2027-02-20T17:00:00+01:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 feb 2027", shortDate: "20 feb", time: "17:00", kickoffIso: "2027-02-20T17:00:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 feb 2027", shortDate: "20 feb", time: "21:00", kickoffIso: "2027-02-20T21:00:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 9,
+      leg: "Andata",
+      matches: [
+        { dateLabel: "27 feb 2027", shortDate: "27 feb", time: "15:30", kickoffIso: "2027-02-27T15:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null },
+        { dateLabel: "27 feb 2027", shortDate: "27 feb", time: "17:00", kickoffIso: "2027-02-27T17:00:00+01:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "27 feb 2027", shortDate: "27 feb", time: "18:30", kickoffIso: "2027-02-27T18:30:00+01:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null },
+        { dateLabel: "27 feb 2027", shortDate: "27 feb", time: "19:45", kickoffIso: "2027-02-27T19:45:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "27 feb 2027", shortDate: "27 feb", time: "21:00", kickoffIso: "2027-02-27T21:00:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 10,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "03 apr 2027", shortDate: "03 apr", time: "14:00", kickoffIso: "2027-04-03T14:00:00+02:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "03 apr 2027", shortDate: "03 apr", time: "17:00", kickoffIso: "2027-04-03T17:00:00+02:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "03 apr 2027", shortDate: "03 apr", time: "18:30", kickoffIso: "2027-04-03T18:30:00+02:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "03 apr 2027", shortDate: "03 apr", time: "19:00", kickoffIso: "2027-04-03T19:00:00+02:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "03 apr 2027", shortDate: "03 apr", time: "21:00", kickoffIso: "2027-04-03T21:00:00+02:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 11,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "13 mar 2027", shortDate: "13 mar", time: "17:00", kickoffIso: "2027-03-13T17:00:00+01:00", venue: "Wellness Town, Roma", home: "ANACONDA PALLANUOTO", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "13 mar 2027", shortDate: "13 mar", time: "17:00", kickoffIso: "2027-03-13T17:00:00+01:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "13 mar 2027", shortDate: "13 mar", time: "18:30", kickoffIso: "2027-03-13T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "13 mar 2027", shortDate: "13 mar", time: "19:00", kickoffIso: "2027-03-13T19:00:00+01:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "14 mar 2027", shortDate: "14 mar", time: "15:15", kickoffIso: "2027-03-14T15:15:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 12,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "20 mar 2027", shortDate: "20 mar", time: "16:00", kickoffIso: "2027-03-20T16:00:00+01:00", venue: "Villa Aurelia SC, Roma", home: "VILLA AURELIA S.C.", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 mar 2027", shortDate: "20 mar", time: "17:00", kickoffIso: "2027-03-20T17:00:00+01:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 mar 2027", shortDate: "20 mar", time: "17:00", kickoffIso: "2027-03-20T17:00:00+01:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 mar 2027", shortDate: "20 mar", time: "18:30", kickoffIso: "2027-03-20T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null },
+        { dateLabel: "20 mar 2027", shortDate: "20 mar", time: "20:00", kickoffIso: "2027-03-20T20:00:00+01:00", venue: "Wellness Town, Roma", home: "ANACONDA PALLANUOTO", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 13,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "06 mar 2027", shortDate: "06 mar", time: "17:00", kickoffIso: "2027-03-06T17:00:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "06 mar 2027", shortDate: "06 mar", time: "17:15", kickoffIso: "2027-03-06T17:15:00+01:00", venue: "Zero9, Roma", home: "LAZIO PALLANUOTO", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "06 mar 2027", shortDate: "06 mar", time: "18:30", kickoffIso: "2027-03-06T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "06 mar 2027", shortDate: "06 mar", time: "20:00", kickoffIso: "2027-03-06T20:00:00+01:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
+        { dateLabel: "07 mar 2027", shortDate: "07 mar", time: "21:30", kickoffIso: "2027-03-07T21:30:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 14,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "10 apr 2027", shortDate: "10 apr", time: "17:00", kickoffIso: "2027-04-10T17:00:00+02:00", venue: "Wellness Town, Roma", home: "ANACONDA PALLANUOTO", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "10 apr 2027", shortDate: "10 apr", time: "17:30", kickoffIso: "2027-04-10T17:30:00+02:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "10 apr 2027", shortDate: "10 apr", time: "18:45", kickoffIso: "2027-04-10T18:45:00+02:00", venue: "Zero9, Roma", home: "LAZIO PALLANUOTO", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "10 apr 2027", shortDate: "10 apr", time: "19:00", kickoffIso: "2027-04-10T19:00:00+02:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "11 apr 2027", shortDate: "11 apr", time: "15:15", kickoffIso: "2027-04-11T15:15:00+02:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "AQUADEMIA", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 15,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "17 apr 2027", shortDate: "17 apr", time: "15:30", kickoffIso: "2027-04-17T15:30:00+02:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "17 apr 2027", shortDate: "17 apr", time: "16:45", kickoffIso: "2027-04-17T16:45:00+02:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null },
+        { dateLabel: "17 apr 2027", shortDate: "17 apr", time: "17:00", kickoffIso: "2027-04-17T17:00:00+02:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "17 apr 2027", shortDate: "17 apr", time: "17:00", kickoffIso: "2027-04-17T17:00:00+02:00", venue: "Babel, Roma", home: "BABEL", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null },
+        { dateLabel: "17 apr 2027", shortDate: "17 apr", time: "18:30", kickoffIso: "2027-04-17T18:30:00+02:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 16,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "24 apr 2027", shortDate: "24 apr", time: "15:30", kickoffIso: "2027-04-24T15:30:00+02:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "24 apr 2027", shortDate: "24 apr", time: "17:00", kickoffIso: "2027-04-24T17:00:00+02:00", venue: "Stadio del Nuoto, Anzio (RM)", home: "AQUADEMIA", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "24 apr 2027", shortDate: "24 apr", time: "18:30", kickoffIso: "2027-04-24T18:30:00+02:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null },
+        { dateLabel: "24 apr 2027", shortDate: "24 apr", time: "19:45", kickoffIso: "2027-04-24T19:45:00+02:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "24 apr 2027", shortDate: "24 apr", time: "21:00", kickoffIso: "2027-04-24T21:00:00+02:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "ZERO9 TEAM", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 17,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "08 mag 2027", shortDate: "08 mag", time: "15:30", kickoffIso: "2027-05-08T15:30:00+02:00", venue: "G. Sicbaldi, Cagliari", home: "OPPIDUM SPORT CAGLIARI", away: "BABEL", scoreHome: null, scoreAway: null },
+        { dateLabel: "08 mag 2027", shortDate: "08 mag", time: "17:00", kickoffIso: "2027-05-08T17:00:00+02:00", venue: "G. Sicbaldi, Cagliari", home: "R.N. CAGLIARI", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "08 mag 2027", shortDate: "08 mag", time: "18:30", kickoffIso: "2027-05-08T18:30:00+02:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
+        { dateLabel: "08 mag 2027", shortDate: "08 mag", time: "18:30", kickoffIso: "2027-05-08T18:30:00+02:00", venue: "Le Cupole (Acilia), Roma", home: "VILLA AURELIA S.C.", away: "LAZIO PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "08 mag 2027", shortDate: "08 mag", time: "19:00", kickoffIso: "2027-05-08T19:00:00+02:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null }
+      ]
+    },
+    {
+      day: 18,
+      leg: "Ritorno",
+      matches: [
+        { dateLabel: "15 mag 2027", shortDate: "15 mag", time: "17:00", kickoffIso: "2027-05-15T17:00:00+02:00", venue: "Wellness Town, Roma", home: "CENTUMCELLAE PALLANUOTO", away: "ANACONDA PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "15 mag 2027", shortDate: "15 mag", time: "17:00", kickoffIso: "2027-05-15T17:00:00+02:00", venue: "Comunale 33x21, Latina", home: "ANTARES N e PN LATINA", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "15 mag 2027", shortDate: "15 mag", time: "17:00", kickoffIso: "2027-05-15T17:00:00+02:00", venue: "Babel, Roma", home: "BABEL", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
+        { dateLabel: "15 mag 2027", shortDate: "15 mag", time: "17:30", kickoffIso: "2027-05-15T17:30:00+02:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "R.N. CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "15 mag 2027", shortDate: "15 mag", time: "20:00", kickoffIso: "2027-05-15T20:00:00+02:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "AQUADEMIA", scoreHome: null, scoreAway: null }
+      ]
+    }
+  ]
 };
 
 // ---------- STATO GLOBALE ----------
@@ -90,6 +290,7 @@ let appState = {
   selectedMatchId: null,
   activeMarketCategory: "all", // all | main | scorers | exclusions | gk | goliardic
   selectedHistoryMatchday: "ALL",
+  calendarFilter: "oppidum", // oppidum | all | andata | ritorno
   betSlip: [],
   // Selezione dinamica utente per Over/Under, Gol Esatti (min 1) e Handicap (sia negativi che positivi)
   customSelections: {
@@ -841,40 +1042,50 @@ function getSeasonMatches() {
   if (raw) {
     try {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
+      if (Array.isArray(parsed) && parsed.length === 18 && !parsed[0]?.isPreview) {
+        return parsed;
+      }
     } catch (e) {}
   }
   const allIds = getAllRosterIds();
-  const previewOpponents = [
-    "ANACONDA PALLANUOTO",
-    "R.N. CAGLIARI",
-    "BABEL",
-    "CENTUMCELLAE PALLANUOTO",
-    "VILLA AURELIA S.C.",
-    "LAZIO PALLANUOTO",
-    "AQUADEMIA",
-    "ANTARES N e PN LATINA",
-    "ZERO9 TEAM"
-  ];
-  const exampleMatches = previewOpponents.map((opponent, idx) => ({
-    id: `ex_match_${idx + 1}`,
-    matchday: idx + 1,
-    isPreview: true,
-    title: `Anteprima Girone 6 · In attesa calendario`,
-    date: "Calendario ufficiale FIN non ancora pubblicato",
-    kickoffIso: `2027-01-${String(16 + Math.min(idx, 14)).padStart(2, "0")}T16:00:00+01:00`,
-    opponent,
-    isHome: true,
-    boostOppidum: 1.05,
-    status: "open",
-    scoreUs: null,
-    scoreThem: null,
-    presentPlayerIds: [...allIds],
-    playerGoals: {},
-    analysis: generateAiOddsForMatch(opponent, true, 1.05, allIds)
-  }));
-  localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(exampleMatches));
-  return exampleMatches;
+  const OPPIDUM = "OPPIDUM SPORT CAGLIARI";
+  const officialMatches = [];
+
+  (HISTORICAL_AI_REFERENCE.officialCalendar || []).forEach(dayObj => {
+    const match = (dayObj.matches || []).find(
+      m => m.home === OPPIDUM || m.away === OPPIDUM
+    );
+    if (!match) return;
+    const isHome = match.home === OPPIDUM;
+    const opponent = isHome ? match.away : match.home;
+    const day = dayObj.day;
+    officialMatches.push({
+      id: `match_g${day}`,
+      matchday: day,
+      leg: dayObj.leg,
+      isPreview: false,
+      title: `${day}ª Giornata (${dayObj.leg}) · ${match.dateLabel}, ${match.time}`,
+      shortTitle: `${day}ª G. · ${match.shortDate} ${match.time}`,
+      date: `${match.dateLabel} · ${match.time}`,
+      venue: match.venue,
+      kickoffIso: match.kickoffIso,
+      opponent,
+      isHome,
+      boostOppidum: 1.05,
+      status: "open",
+      scoreUs: null,
+      scoreThem: null,
+      presentPlayerIds: [...allIds],
+      playerGoals: {},
+      analysis: generateAiOddsForMatch(opponent, isHome, 1.05, allIds)
+    });
+  });
+
+  officialMatches.sort(
+    (a, b) => new Date(a.kickoffIso).getTime() - new Date(b.kickoffIso).getTime()
+  );
+  localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(officialMatches));
+  return officialMatches;
 }
 
 function saveSeasonMatches(matches) {
@@ -895,15 +1106,15 @@ function getBetSlips() {
       userId: "u_1",
       userName: "Scommettitore 1",
       matchday: 1,
-      matchdayLabel: "1ª Giornata — OPPIDUM SPORT CAGLIARI vs ANACONDA PALLANUOTO",
-      createdAt: "18 nov, 14:30",
+      matchdayLabel: "1ª Giornata · R.N. CAGLIARI vs OPPIDUM SPORT CAGLIARI",
+      createdAt: "16 dic, 14:30",
       picks: [
-        { matchId: "ex_match_1", matchday: 1, matchTitle: "1ª Giornata: Oppidum vs ANACONDA PALLANUOTO", marketKey: "1X2_1", label: "1 · Oppidum", odd: 2.15 },
-        { matchId: "ex_match_1", matchday: 1, matchTitle: "1ª Giornata: Oppidum vs ANACONDA PALLANUOTO", marketKey: "SC_melis_2", label: "MELIS 2+ Gol", odd: 1.85 }
+        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "1X2_2", label: "2 · Oppidum", odd: 2.65 },
+        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "SC_melis_2", label: "MELIS 2+ Gol", odd: 1.85 }
       ],
       stake: 15,
-      totalOdd: 3.98,
-      potentialPayout: 60,
+      totalOdd: 4.90,
+      potentialPayout: 74,
       status: "open"
     },
     {
@@ -911,10 +1122,10 @@ function getBetSlips() {
       userId: "u_2",
       userName: "Scommettitore 2",
       matchday: 1,
-      matchdayLabel: "1ª Giornata — OPPIDUM SPORT CAGLIARI vs ANACONDA PALLANUOTO",
-      createdAt: "18 nov, 14:45",
+      matchdayLabel: "1ª Giornata · R.N. CAGLIARI vs OPPIDUM SPORT CAGLIARI",
+      createdAt: "16 dic, 14:45",
       picks: [
-        { matchId: "ex_match_1", matchday: 1, matchTitle: "1ª Giornata: Oppidum vs ANACONDA PALLANUOTO", marketKey: "gk_rigore", label: "🧤 ATZENI o FARET para almeno un rigore (5m)", odd: 2.75 }
+        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "gk_rigore", label: "ATZENI o FARET para almeno un rigore (5m)", odd: 2.75 }
       ],
       stake: 10,
       totalOdd: 2.75,
@@ -925,16 +1136,16 @@ function getBetSlips() {
       id: "slip_ex_3",
       userId: "u_3",
       userName: "Scommettitore 3",
-      matchday: 2,
-      matchdayLabel: "2ª Giornata — OPPIDUM SPORT CAGLIARI vs R.N. CAGLIARI",
-      createdAt: "18 nov, 15:00",
+      matchday: 3,
+      matchdayLabel: "3ª Giornata · OPPIDUM SPORT CAGLIARI vs VILLA AURELIA S.C.",
+      createdAt: "16 dic, 15:00",
       picks: [
-        { matchId: "ex_match_2", matchday: 2, matchTitle: "2ª Giornata: Oppidum vs R.N. CAGLIARI", marketKey: "DC_1X", label: "1X (Oppidum/Par.)", odd: 1.65 },
-        { matchId: "ex_match_2", matchday: 2, matchTitle: "2ª Giornata: Oppidum vs R.N. CAGLIARI", marketKey: "SC_piras_1", label: "PIRAS Segna 1+", odd: 1.38 }
+        { matchId: "match_g3", matchday: 3, matchTitle: "3ª Giornata: Oppidum vs VILLA AURELIA S.C.", marketKey: "DC_1X", label: "1X (Oppidum o pari)", odd: 1.55 },
+        { matchId: "match_g3", matchday: 3, matchTitle: "3ª Giornata: Oppidum vs VILLA AURELIA S.C.", marketKey: "SC_piras_1", label: "PIRAS Segna 1+ Gol", odd: 1.38 }
       ],
       stake: 10,
-      totalOdd: 2.28,
-      potentialPayout: 23,
+      totalOdd: 2.14,
+      potentialPayout: 21,
       status: "open"
     }
   ];
@@ -1077,9 +1288,9 @@ function renderBettingTab() {
     document.getElementById("featuredMatchBox").innerHTML = `
       <div class="calendar-waiting-card" style="background:transparent;border:none;color:#ffffff;">
         ${uiIcon("calendar")}
-        <h3 style="color:#ffffff;">In attesa del calendario ufficiale di Serie C</h3>
+        <h3 style="color:#ffffff;">Nessuna partita aperta in palinsesto</h3>
         <p style="color:#bfd0e6;max-width:520px;font-size:0.88rem;">
-          Le partite e le relative quote statistiche saranno disponibili appena verrà pubblicato il calendario ufficiale della stagione.
+          Tutte le partite in programma sono già state disputate o refertate. Consulta il calendario completo e la classifica nella sezione Girone e rosa.
         </p>
       </div>
     `;
@@ -1091,7 +1302,8 @@ function renderBettingTab() {
   if (catTabs) catTabs.style.display = "";
 
   if (!appState.selectedMatchId || !openMatches.some(m => m.id === appState.selectedMatchId)) {
-    appState.selectedMatchId = openMatches[0].id;
+    const firstUpcoming = openMatches.find(m => !isMatchBettingClosed(m)) || openMatches[0];
+    appState.selectedMatchId = firstUpcoming.id;
   }
 
   const activeMatch = openMatches.find(m => m.id === appState.selectedMatchId) || openMatches[0];
@@ -1110,7 +1322,7 @@ function renderBettingTab() {
     return `
       <button type="button" role="tab" aria-selected="${m.id === activeMatch.id ? "true" : "false"}" class="match-pill ${m.id === activeMatch.id ? "active" : ""}" onclick="selectMatch('${esc(m.id)}')">
         <div class="mp-date">
-          <span>${esc(m.title)}</span>
+          <span>${esc(m.shortTitle || m.title)}</span>
           <span class="mp-venue-tag">${venueTag}</span>
         </div>
         <div class="mp-teams">${esc(homeTeam)} vs ${esc(awayTeam)}</div>
@@ -1125,6 +1337,7 @@ function renderBettingTab() {
 
   const homeName = activeMatch.isHome ? "Oppidum S. Cagliari" : activeMatch.opponent;
   const awayName = activeMatch.isHome ? activeMatch.opponent : "Oppidum S. Cagliari";
+  const venueLabel = activeMatch.venue || (activeMatch.isHome ? "G. Sicbaldi, Cagliari" : "Impianto ospitante");
 
   document.getElementById("featuredMatchBox").innerHTML = `
     <div class="fm-top">
@@ -1145,7 +1358,7 @@ function renderBettingTab() {
     <div class="fm-teams">
       <div>
         <div class="fm-team-name">${esc(homeName)}</div>
-        <div class="fm-team-sub">${activeMatch.isHome ? "Piscina Terramaini, Casa" : "Squadra ospitante"}</div>
+        <div class="fm-team-sub">${activeMatch.isHome ? `${esc(venueLabel)} · Casa` : `${esc(venueLabel)} · Ospitante`}</div>
       </div>
       <div class="fm-vs">${closed ? uiIcon("lock", "ui-icon-sm") : "VS"}</div>
       <div>
@@ -1182,6 +1395,8 @@ setInterval(() => {
   const openMatches = getSeasonMatches().filter(m => m.status === "open");
   const activeMatch = openMatches.find(m => m.id === appState.selectedMatchId) || openMatches[0];
   if (activeMatch) {
+    const closed = isMatchBettingClosed(activeMatch);
+    banner.classList.toggle("is-closed", closed);
     const span = banner.querySelector("span");
     const txt = activeMatch.isPreview
       ? "In attesa del calendario ufficiale FIN"
@@ -2275,7 +2490,20 @@ function renderLeaderboardTab() {
   const matchdaySet = new Set();
   matches.forEach(m => { if (m.matchday) matchdaySet.add(Number(m.matchday)); });
   slips.forEach(s => { if (s.matchday) matchdaySet.add(Number(s.matchday)); });
-  const allMatchdays = Array.from(matchdaySet).sort((a, b) => a - b);
+  const kickoffByDay = new Map();
+  matches.forEach(m => {
+    if (m.matchday && m.kickoffIso) {
+      kickoffByDay.set(Number(m.matchday), new Date(m.kickoffIso).getTime());
+    }
+  });
+  const allMatchdays = Array.from(matchdaySet).sort((a, b) => {
+    const ta = kickoffByDay.get(a);
+    const tb = kickoffByDay.get(b);
+    if (ta !== undefined && tb !== undefined) return ta - tb;
+    if (ta !== undefined) return -1;
+    if (tb !== undefined) return 1;
+    return a - b;
+  });
 
   // Barra filtro Giornata per Giornata
   const activeFilter = appState.selectedHistoryMatchday;
@@ -2307,7 +2535,7 @@ function renderLeaderboardTab() {
   }
 
   const daysToShow = activeFilter === "ALL"
-    ? allMatchdays
+    ? allMatchdays.filter(md => slips.some(s => Number(s.matchday || 1) === md))
     : allMatchdays.filter(md => md === Number(activeFilter));
 
   const groupedHtml = daysToShow.map(md => {
@@ -2411,32 +2639,182 @@ function renderRosterAndPresenzeTab() {
     }).join("");
   }
 
-  // 2. Calendario Campionato (adesso in attesa di pubblicazione, pronto per le 18 giornate)
+  // 2. Calendario Campionato Ufficiale (18 giornate, 90 gare)
+  renderSeasonCalendar();
+
+  // 3. Statistiche e schede giocatori
+  renderRosterPlayerSections(playerStats);
+}
+
+function setCalendarFilter(mode) {
+  appState.calendarFilter = mode;
+  renderSeasonCalendar();
+}
+
+function openMatchFromCalendar(matchId) {
+  appState.selectedMatchId = matchId;
+  renderBettingTab();
+  switchTab("betting");
+}
+
+function renderSeasonCalendar() {
   const calContainer = document.getElementById("seasonCalendarContainer");
-  if (calContainer) {
-    const cal = HISTORICAL_AI_REFERENCE.officialCalendar || [];
-    if (!cal.length) {
-      calContainer.innerHTML = `
-        <div class="calendar-waiting-card">
-          <div class="betslip-empty-icon">${uiIcon("calendar")}</div>
-          <h3>Calendario ufficiale in fase di pubblicazione</h3>
-          <p class="panel-sub">
-            Appena la federazione pubblicherà il calendario delle 18 giornate (Andata e Ritorno), tutte le date e gli orari del fischio d'inizio compariranno qui.
-          </p>
-          <div class="calendar-phases">
-            <div class="calendar-phase-box">
-              <div class="calendar-phase-val">1ª – 9ª Giornata</div>
-              <div class="calendar-phase-lbl">Girone d'andata</div>
+  if (!calContainer) return;
+  const cal = HISTORICAL_AI_REFERENCE.officialCalendar || [];
+  if (!cal.length) {
+    calContainer.innerHTML = `
+      <div class="calendar-waiting-card">
+        <div class="betslip-empty-icon">${uiIcon("calendar")}</div>
+        <h3>Calendario ufficiale non disponibile</h3>
+        <p class="panel-sub">Nessuna giornata configurata al momento.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const OPPIDUM = "OPPIDUM SPORT CAGLIARI";
+  const mode = appState.calendarFilter || "oppidum";
+
+  const filterBar = `
+    <div class="matchday-filter-bar" role="tablist" aria-label="Filtra calendario campionato">
+      <button type="button" class="market-cat-btn ${mode === "oppidum" ? "active" : ""}" onclick="setCalendarFilter('oppidum')">
+        ${uiIcon("trophy", "ui-icon-sm")}
+        <span>Solo Oppidum (18)</span>
+      </button>
+      <button type="button" class="market-cat-btn ${mode === "all" ? "active" : ""}" onclick="setCalendarFilter('all')">
+        ${uiIcon("calendar", "ui-icon-sm")}
+        <span>Tutte le giornate (18)</span>
+      </button>
+      <button type="button" class="market-cat-btn ${mode === "andata" ? "active" : ""}" onclick="setCalendarFilter('andata')">
+        <span>Andata (1ª–9ª)</span>
+      </button>
+      <button type="button" class="market-cat-btn ${mode === "ritorno" ? "active" : ""}" onclick="setCalendarFilter('ritorno')">
+        <span>Ritorno (10ª–18ª)</span>
+      </button>
+    </div>
+  `;
+
+  if (mode === "oppidum") {
+    const oppGames = [];
+    cal.forEach(dayObj => {
+      (dayObj.matches || []).forEach(m => {
+        if (m.home === OPPIDUM || m.away === OPPIDUM) {
+          oppGames.push({ day: dayObj.day, leg: dayObj.leg, ...m });
+        }
+      });
+    });
+    oppGames.sort((a, b) => new Date(a.kickoffIso).getTime() - new Date(b.kickoffIso).getTime());
+
+    const rowsHtml = oppGames.map(g => {
+      const isHome = g.home === OPPIDUM;
+      const opponent = isHome ? g.away : g.home;
+      const closed = Date.now() >= new Date(g.kickoffIso).getTime();
+      const timeTxt = g.timeTbd ? "Orario da def." : g.time;
+      return `
+        <div class="cal-match-row is-oppidum">
+          <div class="cal-match-meta">
+            <div class="cal-match-badges">
+              <span class="badge badge-open">${g.day}ª Giornata · ${esc(g.leg)}</span>
+              <span class="badge ${isHome ? "badge-won" : "badge-active"}">${isHome ? "Casa" : "Trasferta"}</span>
             </div>
-            <div class="calendar-phase-box">
-              <div class="calendar-phase-val">10ª – 18ª Giornata</div>
-              <div class="calendar-phase-lbl">Girone di ritorno</div>
-            </div>
+            <div class="cal-match-datetime mono-num">${esc(g.dateLabel)} · ${esc(timeTxt)}</div>
+            <div class="cal-match-venue">${esc(g.venue)}</div>
+          </div>
+          <div class="cal-match-teams">
+            <span class="${isHome ? "cal-team-oppidum" : ""}">${esc(g.home)}</span>
+            <span class="cal-vs">vs</span>
+            <span class="${!isHome ? "cal-team-oppidum" : ""}">${esc(g.away)}</span>
+            <div class="cal-opp-sub">${isHome ? `Terramaini · vs ${esc(opponent)}` : `Trasferta sul campo di ${esc(opponent)}`}</div>
+          </div>
+          <div class="cal-match-action">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openMatchFromCalendar('match_g${g.day}')">
+              <span>${closed ? "Dettagli" : "Vai alle quote"}</span>
+            </button>
           </div>
         </div>
       `;
-    }
+    }).join("");
+
+    calContainer.innerHTML = filterBar + `
+      <div class="cal-day-card">
+        <div class="cal-day-header">
+          <h3 class="cal-day-title">Cammino cronologico Oppidum Sport Cagliari</h3>
+          <span class="cal-day-range mono-num">18 gare ufficiali</span>
+        </div>
+        <div class="cal-match-list">${rowsHtml}</div>
+      </div>
+    `;
+    return;
   }
+
+  const getDaySortTime = dayObj => {
+    const ms = dayObj.matches || [];
+    const oppMatch = ms.find(m => m.home === OPPIDUM || m.away === OPPIDUM);
+    if (oppMatch) return new Date(oppMatch.kickoffIso).getTime();
+    return Math.min(...ms.map(m => new Date(m.kickoffIso).getTime()));
+  };
+
+  const filteredDays = cal
+    .filter(d => {
+      if (mode === "andata") return d.leg === "Andata";
+      if (mode === "ritorno") return d.leg === "Ritorno";
+      return true;
+    })
+    .slice()
+    .sort((a, b) => getDaySortTime(a) - getDaySortTime(b));
+
+  const daysHtml = filteredDays.map(dayObj => {
+    const sortedMatches = [...(dayObj.matches || [])].sort(
+      (a, b) => new Date(a.kickoffIso).getTime() - new Date(b.kickoffIso).getTime()
+    );
+    const dates = Array.from(new Set(sortedMatches.map(m => m.shortDate)));
+    const dateRange = dates.length > 1 ? `${dates[0]} – ${dates[dates.length - 1]}` : (dates[0] || "");
+    const matchesHtml = sortedMatches.map(m => {
+      const isOpp = m.home === OPPIDUM || m.away === OPPIDUM;
+      const isHome = m.home === OPPIDUM;
+      const timeTxt = m.timeTbd ? "Orario da def." : m.time;
+      const hasScore = m.scoreHome !== null && m.scoreAway !== null;
+      return `
+        <div class="cal-match-row ${isOpp ? "is-oppidum" : ""}">
+          <div class="cal-match-meta">
+            <div class="cal-match-datetime mono-num">${esc(m.dateLabel)} · ${esc(timeTxt)}</div>
+            <div class="cal-match-venue">${esc(m.venue)}</div>
+          </div>
+          <div class="cal-match-teams">
+            <span class="${m.home === OPPIDUM ? "cal-team-oppidum" : ""}">${esc(m.home)}</span>
+            <span class="cal-vs">${hasScore ? `${m.scoreHome} – ${m.scoreAway}` : "–"}</span>
+            <span class="${m.away === OPPIDUM ? "cal-team-oppidum" : ""}">${esc(m.away)}</span>
+          </div>
+          <div class="cal-match-action">
+            ${isOpp
+              ? `<button type="button" class="btn btn-primary btn-sm" onclick="openMatchFromCalendar('match_g${dayObj.day}')">
+                  <span>Quote ${isHome ? "Casa" : "Trasf."}</span>
+                </button>`
+              : `<span class="cal-status-pill mono-num">Girone 6</span>`
+            }
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="cal-day-card">
+        <div class="cal-day-header">
+          <div class="cal-day-title-wrap">
+            <h3 class="cal-day-title">${dayObj.day}ª Giornata</h3>
+            <span class="badge ${dayObj.leg === "Andata" ? "badge-open" : "badge-active"}">${esc(dayObj.leg)}</span>
+          </div>
+          <span class="cal-day-range mono-num">${esc(dateRange)}</span>
+        </div>
+        <div class="cal-match-list">${matchesHtml}</div>
+      </div>
+    `;
+  }).join("");
+
+  calContainer.innerHTML = filterBar + `<div class="calendar-grid">${daysHtml}</div>`;
+}
+
+function renderRosterPlayerSections(playerStats) {
 
   // 3. Tabella Completa Statistiche Giocatori + Schede Giocatori
   const referenceOdds = generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.05, getAllRosterIds());
