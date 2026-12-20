@@ -2551,6 +2551,152 @@ tbody tr:last-child td {
   display: none;
 }
 
+/* ---------- RECENT OFFICIAL RESULT BANNER ---------- */
+.recent-result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rr-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.rr-label .ui-icon {
+  color: var(--cobalt-ink);
+}
+
+.rr-scoreline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.rr-team {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink-strong);
+  line-height: 1.15;
+}
+
+.rr-team:first-child {
+  text-align: right;
+}
+
+.rr-team.is-oppidum {
+  color: var(--cobalt-ink);
+}
+
+.rr-score-box {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink-strong);
+  white-space: nowrap;
+}
+
+.rr-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.rr-details strong {
+  color: var(--ink);
+}
+
+.ai-oracle-cal {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #bfd0e6;
+}
+
+/* ---------- SLIP PICK OUTCOME TAGS ---------- */
+.slip-history-pick-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pick-outcome-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  font-size: 0.69rem;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.45;
+}
+
+.pick-outcome-tag.is-won {
+  background: var(--positive-soft);
+  color: var(--positive-ink);
+}
+
+.pick-outcome-tag.is-lost {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.pick-outcome-tag.is-void {
+  background: var(--surface-elevated);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+/* ---------- CALENDAR SCORE & REPORT LINE ---------- */
+.cal-score-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-strong);
+  white-space: nowrap;
+}
+
+.cal-report-line {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
 /* ---------- FOOTER ---------- */
 .site-footer {
   border-top: 1px solid var(--border);
@@ -3013,6 +3159,24 @@ tbody tr:last-child td {
   .stage-actions .btn {
     padding: 0 12px;
     font-size: 0.82rem;
+  }
+
+  .recent-result-card {
+    padding: 12px 14px;
+  }
+
+  .rr-scoreline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+
+  .rr-team:first-child {
+    text-align: center;
+  }
+
+  .rr-score-box {
+    justify-self: center;
   }
 }
 

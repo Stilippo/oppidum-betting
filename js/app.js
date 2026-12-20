@@ -10,11 +10,13 @@ const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v27",
-  APPEARANCES_REF: "oppidum_season_hist_apps_v18"
+  MATCHES: "oppidum_season_matches_v28",
+  APPEARANCES_REF: "oppidum_season_hist_apps_v18",
+  STATE_UPDATED_AT: "oppidum_season_updated_at_v18"
 };
 
 const CLOUD_SYNC_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a1ef0b06e131f8";
+const CLOUD_STATE_REV = 2;
 const STARTING_CREDITS = 100;
 const MIN_VALID_ODD = 1.08; // Esclude quote troppo vicine a 1.00 (< 1.08)
 
@@ -57,7 +59,7 @@ const HISTORICAL_AI_REFERENCE = {
     "Oppidum S. Cagliari":     { gf: 149, ga: 247, note: "Oppidum Sport Cagliari · Piscina Terramaini" },
     "OPPIDUM SPORT CAGLIARI":  { gf: 149, ga: 247, note: "Oppidum Sport Cagliari · Piscina Terramaini" }
   },
-  // Rosa Ufficiale Nuova Stagione (19 giocatori):
+  // Rosa Ufficiale Nuova Stagione (20 giocatori):
   // - Portieri: Atzeni, Faret
   // - Centroboa: Piras, Ballestri, Pittotti
   // - Difensori: Pilia FL (Capitano), Morzetti, Pieroni
@@ -68,7 +70,7 @@ const HISTORICAL_AI_REFERENCE = {
     { id: "melis",      name: "MELIS",      role: "Fascia",    isGk: false, histGoals: 34, histFouls: 16, histApps: 18, note: "Giocatore di Fascia" },
     { id: "piras",      name: "PIRAS",      role: "Centroboa", isGk: false, histGoals: 24, histFouls: 22, histApps: 18, note: "Centroboa" },
     { id: "de_giudici", name: "DE GIUDICI", role: "Fascia",    isGk: false, histGoals: 18, histFouls: 15, histApps: 16, note: "Vice Capitano · Fascia", leadership: "Vice Capitano" },
-    { id: "sacco",      name: "SACCO",      role: "Fascia",    isGk: false, histGoals: 12, histFouls: 18, histApps: 16, note: "Giocatore di Fascia" },
+    { id: "sacco",      name: "SACCO G",    role: "Fascia",    isGk: false, histGoals: 12, histFouls: 18, histApps: 16, note: "Giocatore di Fascia" },
     { id: "ballestri",  name: "BALLESTRI",  role: "Centroboa", isGk: false, histGoals: 10, histFouls: 19, histApps: 15, note: "Centroboa" },
     { id: "petretto",   name: "PETRETTO",   role: "Fascia",    isGk: false, histGoals: 7,  histFouls: 14, histApps: 15, note: "Giocatore di Fascia" },
     { id: "erriu",      name: "ERRIU",      role: "Fascia",    isGk: false, histGoals: 6,  histFouls: 12, histApps: 14, note: "Giocatore di Fascia" },
@@ -81,14 +83,36 @@ const HISTORICAL_AI_REFERENCE = {
     { id: "murtas",     name: "MURTAS",     role: "Fascia",    isGk: false, histGoals: 0,  histFouls: 7,  histApps: 8,  note: "Giocatore di Fascia" },
     { id: "orru",       name: "ORRÙ",       role: "Fascia",    isGk: false, histGoals: 0,  histFouls: 7,  histApps: 8,  note: "Giocatore di Fascia" },
     { id: "pittotti",   name: "PITTOTTI",   role: "Centroboa", isGk: false, histGoals: 0,  histFouls: 1,  histApps: 1,  note: "Centroboa" },
-    { id: "olla",       name: "OLLA",       role: "Fascia",    isGk: false, histGoals: 0,  histFouls: 0,  histApps: 0,  note: "Giocatore di Fascia" }
+    { id: "olla",       name: "OLLA",       role: "Fascia",    isGk: false, histGoals: 0,  histFouls: 0,  histApps: 0,  note: "Giocatore di Fascia" },
+    { id: "sacco_a",    name: "SACCO A",    role: "Fascia",    isGk: false, histGoals: 0,  histFouls: 0,  histApps: 0,  note: "Giocatore di Fascia" }
   ],
+  officialMatchReports: {
+    1: {
+      scoreHome: 15,
+      scoreAway: 12,
+      partials: ["4-2", "6-4", "4-4", "1-2"],
+      presentPlayerIds: ["atzeni", "sacco", "cannas", "piras", "morzetti", "petretto", "pieroni", "ballestri", "troncia", "pilia_fl", "erriu", "pittotti", "faret", "olla", "sacco_a"],
+      playerGoals: { piras: 4, sacco: 3, troncia: 2, ballestri: 1, erriu: 1, morzetti: 1 },
+      playerFouls: { pilia_fl: 2, morzetti: 2, sacco: 1, piras: 1, pittotti: 1, cannas: 1 },
+      scorerDetails: "Piras 4 (1 rig.), Sacco G 3 (1 rig.), Troncia 2, Ballestri 1 (beduina), Erriu 1, Morzetti 1",
+      foulDetails: "Pilia FL 2, Morzetti 2, Sacco G 1, Piras 1, Pittotti 1, Cannas 1 · Ammonizione squadra (3°T)",
+      specialOutcomes: {
+        gk_atzeni_goal: false,
+        gk_faret_goal: false,
+        gk_rigore: false,
+        gk_clean_q: false,
+        gol_olla_esordio: false,
+        gol_pittotti_gol: false,
+        gol_melis_lob: false
+      }
+    }
+  },
   officialCalendar: [
     {
       day: 1,
       leg: "Andata",
       matches: [
-        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "17:30", kickoffIso: "2026-12-19T17:30:00+01:00", venue: "Comunale, Dolianova (CA)", home: "R.N. CAGLIARI", away: "OPPIDUM SPORT CAGLIARI", scoreHome: null, scoreAway: null },
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "17:30", kickoffIso: "2026-12-19T17:30:00+01:00", venue: "Comunale, Dolianova (CA)", home: "R.N. CAGLIARI", away: "OPPIDUM SPORT CAGLIARI", scoreHome: 15, scoreAway: 12 },
         { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "18:30", kickoffIso: "2026-12-19T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
         { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "20:30", kickoffIso: "2026-12-19T20:30:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
         { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "21:45", kickoffIso: "2026-12-19T21:45:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
@@ -443,8 +467,8 @@ function getUsers() {
     } catch (e) {}
   }
   const initialUsers = [
-    { id: "u_1", name: "Scommettitore 1", credits: 145, wins: 2, losses: 0, totalStaked: 30, totalWon: 75 },
-    { id: "u_2", name: "Scommettitore 2", credits: 120, wins: 1, losses: 1, totalStaked: 25, totalWon: 45 },
+    { id: "u_1", name: "Scommettitore 1", credits: 145, wins: 2, losses: 1, totalStaked: 30, totalWon: 75 },
+    { id: "u_2", name: "Scommettitore 2", credits: 120, wins: 1, losses: 2, totalStaked: 25, totalWon: 45 },
     { id: "u_3", name: "Scommettitore 3", credits: 100, wins: 0, losses: 0, totalStaked: 0,  totalWon: 0  },
     { id: "u_4", name: "Scommettitore 4", credits: 90,  wins: 0, losses: 1, totalStaked: 10, totalWon: 0  },
     { id: "u_5", name: "Scommettitore 5", credits: 80,  wins: 0, losses: 1, totalStaked: 20, totalWon: 0  }
@@ -453,9 +477,10 @@ function getUsers() {
   return initialUsers;
 }
 
-function saveUsers(users) {
+function saveUsers(users, skipCloud = false) {
   localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-  pushSharedStateToCloud();
+  localStorage.setItem(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
+  if (!skipCloud) pushSharedStateToCloud();
 }
 
 function getCurrentUser() {
@@ -716,22 +741,69 @@ function computeNewSeasonPlayerStats(matchesOverride = null) {
   });
 }
 
-function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05, presentPlayerIds = null) {
+function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05, presentPlayerIds = null, matchesOverride = null) {
   const refTeams = HISTORICAL_AI_REFERENCE.teamsStrength;
   const oppRef = refTeams[opponentName];
   const avgLeagueGoals = 11.5;
 
-  // Baseline reale Oppidum (scorsa stagione: 149 GF / 18 = 8.28 gol fatti, 247 GA / 18 = 13.72 gol subiti)
-  const oppidumBaseAtk = 8.28;
-  const oppidumBaseConceded = 12.2;
+  // Recupero partite già refertate della stagione 2026-27 per l'aggiornamento Bayesiano
+  let settledMatches = [];
+  if (Array.isArray(matchesOverride)) {
+    settledMatches = matchesOverride.filter(m => m.status === "settled");
+  } else {
+    try {
+      const rawMatches = localStorage.getItem(STORAGE_KEYS.MATCHES);
+      if (rawMatches) {
+        const parsedMatches = JSON.parse(rawMatches);
+        if (Array.isArray(parsedMatches)) {
+          settledMatches = parsedMatches.filter(m => m.status === "settled");
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Baseline reale Oppidum (prior scorsa stagione: 149 GF / 18 = 8.28 gol fatti, 247 GA / 18 = 13.72 gol subiti)
+  const priorAtk = 8.28;
+  const priorConceded = 12.2;
+  let oppidumBaseAtk = priorAtk;
+  let oppidumBaseConceded = priorConceded;
+
+  if (settledMatches.length > 0) {
+    let sumImpliedAtk = 0;
+    let sumImpliedDef = 0;
+    settledMatches.forEach(m => {
+      const mRef = refTeams[m.opponent];
+      const mRivalAtk = mRef ? (mRef.gf / 18) / avgLeagueGoals : 1.0;
+      const mRivalDef = mRef ? (mRef.ga / 18) / avgLeagueGoals : 1.0;
+      const vAtk = m.isHome ? 1.06 : 0.94;
+      const vDef = m.isHome ? 0.94 : 1.06;
+      const impliedAtk = Math.max(5.0, Math.min(14.5, Number(m.scoreUs || 0) / (Math.sqrt(mRivalDef) * vAtk)));
+      const impliedDef = Math.max(6.5, Math.min(17.5, Number(m.scoreThem || 0) / (Math.sqrt(mRivalAtk) * vDef)));
+      sumImpliedAtk += impliedAtk;
+      sumImpliedDef += impliedDef;
+    });
+    const avgImpliedAtk = sumImpliedAtk / settledMatches.length;
+    const avgImpliedDef = sumImpliedDef / settledMatches.length;
+    const teamPriorStrength = 6.0;
+    const seasonWeight = settledMatches.length * 1.5;
+    oppidumBaseAtk = (priorAtk * teamPriorStrength + avgImpliedAtk * seasonWeight) / (teamPriorStrength + seasonWeight);
+    oppidumBaseConceded = (priorConceded * teamPriorStrength + avgImpliedDef * seasonWeight) / (teamPriorStrength + seasonWeight);
+  }
 
   let lambdaOppidum = oppidumBaseAtk * boostOppidum;
   let lambdaOpponent = oppidumBaseConceded;
 
   if (oppRef) {
+    let effOppGfPerMatch = oppRef.gf / 18;
+    let effOppGaPerMatch = oppRef.ga / 18;
+    const h2h = settledMatches.filter(m => m.opponent === opponentName);
+    if (h2h.length > 0) {
+      effOppGfPerMatch = (effOppGfPerMatch * 9 + h2h.reduce((s, m) => s + Number(m.scoreThem || 0), 0)) / (9 + h2h.length);
+      effOppGaPerMatch = (effOppGaPerMatch * 9 + h2h.reduce((s, m) => s + Number(m.scoreUs || 0), 0)) / (9 + h2h.length);
+    }
     // Forza offensiva e permeabilità difensiva dell'avversario rispetto alla media del girone
-    const rivalAtk = (oppRef.gf / 18) / avgLeagueGoals;
-    const rivalDef = (oppRef.ga / 18) / avgLeagueGoals;
+    const rivalAtk = effOppGfPerMatch / avgLeagueGoals;
+    const rivalDef = effOppGaPerMatch / avgLeagueGoals;
     // Fattore campo: in casa (Terramaini) Oppidum segna di più e subisce meno; in trasferta il contrario
     lambdaOppidum = (oppidumBaseAtk * rivalDef) * (isHome ? 1.08 : 0.92) * boostOppidum;
     lambdaOpponent = (oppidumBaseConceded * rivalAtk) * (isHome ? 0.93 : 1.07);
@@ -739,6 +811,12 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
     lambdaOppidum = (isHome ? 8.9 : 7.6) * boostOppidum;
     lambdaOpponent = isHome ? 11.2 : 12.8;
   }
+
+  const totSettledGf = settledMatches.reduce((s, m) => s + Number(m.scoreUs || 0), 0);
+  const totSettledGa = settledMatches.reduce((s, m) => s + Number(m.scoreThem || 0), 0);
+  const calibrationNote = settledMatches.length > 0
+    ? `Quote ricalibrate su ${settledMatches.length} ${settledMatches.length === 1 ? "gara" : "gare"} 2026–27 (${totSettledGf} GF / ${totSettledGa} GS)`
+    : "";
 
   lambdaOppidum = Math.max(5.2, Math.min(15.5, lambdaOppidum));
   lambdaOpponent = Math.max(6.0, Math.min(17.5, lambdaOpponent));
@@ -865,7 +943,7 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
     }
   });
 
-  const playerStats = computeNewSeasonPlayerStats();
+  const playerStats = computeNewSeasonPlayerStats(matchesOverride);
   const activeFieldPlayers = playerStats.filter(p =>
     !p.isGk && (!presentPlayerIds || presentPlayerIds.includes(p.id))
   );
@@ -945,6 +1023,10 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
     else if (p.role === "Difensore") baseFoulLambda = 1.58; // Marcatori del centroboa avversario
     else if (p.role === "Centroboa") baseFoulLambda = 1.22; // Lotta ai 2 metri
 
+    if (p.newSeasonApps > 0) {
+      baseFoulLambda = (baseFoulLambda * 4 + (p.newSeasonFouls || 0)) / (4 + p.newSeasonApps);
+    }
+
     const foulLambda = baseFoulLambda * rivalIntensity;
     const pExact0 = poissonPmf(0, foulLambda);
     const pExact1 = poissonPmf(1, foulLambda);
@@ -959,6 +1041,8 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
       role: p.role,
       isGk: !!p.isGk,
       leadership: p.leadership || "",
+      newSeasonFouls: p.newSeasonFouls || 0,
+      newSeasonApps: p.newSeasonApps || 0,
       oddExact0: probToOdd(pExact0, 1.06, 1.22, 6.50),
       oddExact1: probToOdd(pExact1, 1.06, 2.10, 5.50),
       oddExact2: probToOdd(pExact2, 1.06, 2.85, 11.00),
@@ -1002,6 +1086,7 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
     probX: Math.round(pX * 100),
     prob2: Math.round(p2 * 100),
     rivalNote: oppRef?.note || "Sfida di campionato Serie C",
+    calibrationNote,
     mainMarkets: {
       odd1: probToOdd(p1, 1.06),
       oddX: probToOdd(pX, 1.05),
@@ -1049,8 +1134,10 @@ function getSeasonMatches() {
   }
   const allIds = getAllRosterIds();
   const OPPIDUM = "OPPIDUM SPORT CAGLIARI";
+  const reports = HISTORICAL_AI_REFERENCE.officialMatchReports || {};
   const officialMatches = [];
 
+  // Passaggio 1: costruisce tutte le 18 partite e applica i referti ufficiali disponibili
   (HISTORICAL_AI_REFERENCE.officialCalendar || []).forEach(dayObj => {
     const match = (dayObj.matches || []).find(
       m => m.home === OPPIDUM || m.away === OPPIDUM
@@ -1059,31 +1146,73 @@ function getSeasonMatches() {
     const isHome = match.home === OPPIDUM;
     const opponent = isHome ? match.away : match.home;
     const day = dayObj.day;
-    officialMatches.push({
-      id: `match_g${day}`,
-      matchday: day,
-      leg: dayObj.leg,
-      isPreview: false,
-      title: `${day}ª Giornata (${dayObj.leg}) · ${match.dateLabel}, ${match.time}`,
-      shortTitle: `${day}ª G. · ${match.shortDate} ${match.time}`,
-      date: `${match.dateLabel} · ${match.time}`,
-      venue: match.venue,
-      kickoffIso: match.kickoffIso,
-      opponent,
-      isHome,
-      boostOppidum: 1.05,
-      status: "open",
-      scoreUs: null,
-      scoreThem: null,
-      presentPlayerIds: [...allIds],
-      playerGoals: {},
-      analysis: generateAiOddsForMatch(opponent, isHome, 1.05, allIds)
-    });
+    const rep = reports[day];
+    if (rep) {
+      officialMatches.push({
+        id: `match_g${day}`,
+        matchday: day,
+        leg: dayObj.leg,
+        isPreview: false,
+        title: `${day}ª Giornata (${dayObj.leg}) · ${match.dateLabel}, ${match.time}`,
+        shortTitle: `${day}ª G. · ${match.shortDate} ${match.time}`,
+        date: `${match.dateLabel} · ${match.time}`,
+        venue: match.venue,
+        kickoffIso: match.kickoffIso,
+        opponent,
+        isHome,
+        boostOppidum: 1.05,
+        status: "settled",
+        scoreUs: isHome ? rep.scoreHome : rep.scoreAway,
+        scoreThem: isHome ? rep.scoreAway : rep.scoreHome,
+        partials: [...(rep.partials || [])],
+        presentPlayerIds: [...(rep.presentPlayerIds || allIds)],
+        playerGoals: { ...(rep.playerGoals || {}) },
+        playerFouls: { ...(rep.playerFouls || {}) },
+        scorerDetails: rep.scorerDetails || "",
+        foulDetails: rep.foulDetails || "",
+        specialOutcomes: { ...(rep.specialOutcomes || {}) },
+        analysis: null
+      });
+    } else {
+      officialMatches.push({
+        id: `match_g${day}`,
+        matchday: day,
+        leg: dayObj.leg,
+        isPreview: false,
+        title: `${day}ª Giornata (${dayObj.leg}) · ${match.dateLabel}, ${match.time}`,
+        shortTitle: `${day}ª G. · ${match.shortDate} ${match.time}`,
+        date: `${match.dateLabel} · ${match.time}`,
+        venue: match.venue,
+        kickoffIso: match.kickoffIso,
+        opponent,
+        isHome,
+        boostOppidum: 1.05,
+        status: "open",
+        scoreUs: null,
+        scoreThem: null,
+        presentPlayerIds: [...allIds],
+        playerGoals: {},
+        playerFouls: {},
+        analysis: null
+      });
+    }
   });
 
   officialMatches.sort(
     (a, b) => new Date(a.kickoffIso).getTime() - new Date(b.kickoffIso).getTime()
   );
+
+  // Passaggio 2: genera le quote passando officialMatches così includono subito le gare refertate
+  officialMatches.forEach(m => {
+    m.analysis = generateAiOddsForMatch(
+      m.opponent,
+      m.isHome,
+      m.boostOppidum,
+      m.presentPlayerIds,
+      officialMatches
+    );
+  });
+
   localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(officialMatches));
   return officialMatches;
 }
@@ -1109,13 +1238,15 @@ function getBetSlips() {
       matchdayLabel: "1ª Giornata · R.N. CAGLIARI vs OPPIDUM SPORT CAGLIARI",
       createdAt: "16 dic, 14:30",
       picks: [
-        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "1X2_2", label: "2 · Oppidum", odd: 2.65 },
-        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "SC_melis_2", label: "MELIS 2+ Gol", odd: 1.85 }
+        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "1X2_2", label: "2 · Oppidum", odd: 2.65, outcome: "lost", outcomeDetail: "15-12" },
+        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "SC_melis_2", label: "MELIS 2+ Gol", odd: 1.85, outcome: "void", outcomeDetail: "Non convocato" }
       ],
       stake: 15,
       totalOdd: 4.90,
       potentialPayout: 74,
-      status: "open"
+      settledPayout: 0,
+      settledAt: "2026-12-20T10:00:00+01:00",
+      status: "lost"
     },
     {
       id: "slip_ex_2",
@@ -1125,12 +1256,14 @@ function getBetSlips() {
       matchdayLabel: "1ª Giornata · R.N. CAGLIARI vs OPPIDUM SPORT CAGLIARI",
       createdAt: "16 dic, 14:45",
       picks: [
-        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "gk_rigore", label: "ATZENI o FARET para almeno un rigore (5m)", odd: 2.75 }
+        { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "gk_rigore", label: "ATZENI o FARET para almeno un rigore (5m)", odd: 2.75, outcome: "lost", outcomeDetail: "Non verificato" }
       ],
       stake: 10,
       totalOdd: 2.75,
       potentialPayout: 28,
-      status: "open"
+      settledPayout: 0,
+      settledAt: "2026-12-20T10:00:00+01:00",
+      status: "lost"
     },
     {
       id: "slip_ex_3",
@@ -1153,9 +1286,163 @@ function getBetSlips() {
   return initialSlips;
 }
 
-function saveBetSlips(slips) {
+function saveBetSlips(slips, skipCloud = false) {
   localStorage.setItem(STORAGE_KEYS.BETS, JSON.stringify(slips));
-  pushSharedStateToCloud();
+  localStorage.setItem(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
+  if (!skipCloud) pushSharedStateToCloud();
+}
+
+function evaluatePickOutcome(pick, match) {
+  if (!match || match.status !== "settled") {
+    return { status: "open", detail: "" };
+  }
+  const key = String(pick?.marketKey || "");
+  const h = match.isHome ? Number(match.scoreUs) : Number(match.scoreThem);
+  const a = match.isHome ? Number(match.scoreThem) : Number(match.scoreUs);
+  const scoreDetail = `${h}-${a}`;
+
+  // 1) Mercati basati sul punteggio finale (1X2, Doppia Chance, Over/Under, Gol Esatti, Handicap)
+  const scorePred = buildScorelinePredicate(key);
+  if (scorePred) {
+    return { status: scorePred(h, a) ? "won" : "lost", detail: scoreDetail };
+  }
+
+  const presentIds = Array.isArray(match.presentPlayerIds) ? match.presentPlayerIds : [];
+  let m;
+
+  // 2) Marcatori esatti
+  if ((m = key.match(/^SC_EXACT_(.+)_(\d+)$/))) {
+    const pid = m[1];
+    const target = parseInt(m[2], 10);
+    if (!presentIds.includes(pid)) {
+      return { status: "void", detail: "Non convocato" };
+    }
+    const g = Number(match.playerGoals?.[pid] || 0);
+    return { status: g === target ? "won" : "lost", detail: `${g} gol` };
+  }
+
+  // 3) Marcatori soglia (1+, 2+, 3+)
+  if ((m = key.match(/^SC_(.+)_(\d+)$/))) {
+    const pid = m[1];
+    const target = parseInt(m[2], 10);
+    if (!presentIds.includes(pid)) {
+      return { status: "void", detail: "Non convocato" };
+    }
+    const g = Number(match.playerGoals?.[pid] || 0);
+    return { status: g >= target ? "won" : "lost", detail: `${g} gol` };
+  }
+
+  // 4) Espulsioni / falli esatti
+  if ((m = key.match(/^EX_EXACT_(.+)_(\d+)$/))) {
+    const pid = m[1];
+    const target = parseInt(m[2], 10);
+    if (!presentIds.includes(pid)) {
+      return { status: "void", detail: "Non convocato" };
+    }
+    const f = Number(match.playerFouls?.[pid] || 0);
+    return { status: f === target ? "won" : "lost", detail: f === 1 ? "1 fallo" : `${f} falli` };
+  }
+
+  // 5) Espulsioni / falli soglia (1+, 2+, 3)
+  if ((m = key.match(/^EX_(.+)_(\d+)$/))) {
+    const pid = m[1];
+    const target = parseInt(m[2], 10);
+    if (!presentIds.includes(pid)) {
+      return { status: "void", detail: "Non convocato" };
+    }
+    const f = Number(match.playerFouls?.[pid] || 0);
+    return { status: f >= target ? "won" : "lost", detail: f === 1 ? "1 fallo" : `${f} falli` };
+  }
+
+  // 6) Mercati speciali (portieri e spogliatoio) refertati ufficialmente
+  if (match.specialOutcomes && Object.prototype.hasOwnProperty.call(match.specialOutcomes, key)) {
+    const ok = !!match.specialOutcomes[key];
+    return { status: ok ? "won" : "lost", detail: ok ? "Verificato" : "Non verificato" };
+  }
+
+  // Eventi soggettivi non presenti nel referto ufficiale
+  return { status: "void", detail: "Non refertato" };
+}
+
+function settleOpenBetsForSettledMatches({ syncCloud = true } = {}) {
+  const matches = getSeasonMatches();
+  const settledById = new Map();
+  const settledByDay = new Map();
+  matches.forEach(m => {
+    if (m.status === "settled") {
+      settledById.set(m.id, m);
+      settledByDay.set(Number(m.matchday), m);
+    }
+  });
+  if (!settledById.size) return false;
+
+  const users = getUsers();
+  const slips = getBetSlips();
+  let changed = false;
+
+  slips.forEach(slip => {
+    if (!slip || slip.status !== "open") return;
+    const picks = Array.isArray(slip.picks) ? slip.picks : [];
+    if (!picks.length) return;
+
+    picks.forEach(p => {
+      const m = settledById.get(p.matchId) || settledByDay.get(Number(p.matchday || slip.matchday));
+      const res = evaluatePickOutcome(p, m);
+      p.outcome = res.status;
+      p.outcomeDetail = res.detail || "";
+    });
+
+    const hasLost = picks.some(p => p.outcome === "lost");
+    const hasOpen = picks.some(p => p.outcome === "open");
+    const user = users.find(
+      u => u.id === slip.userId || String(u.name || "").toLowerCase() === String(slip.userName || "").toLowerCase()
+    );
+
+    if (hasLost) {
+      slip.status = "lost";
+      slip.settledPayout = 0;
+      slip.settledAt = new Date().toISOString();
+      if (user) {
+        user.losses = (user.losses || 0) + 1;
+      }
+      changed = true;
+    } else if (!hasOpen) {
+      const wonPicks = picks.filter(p => p.outcome === "won");
+      if (wonPicks.length === 0) {
+        slip.status = "void";
+        slip.settledPayout = Number(slip.stake || 0);
+        slip.settledAt = new Date().toISOString();
+        if (user) {
+          user.credits = (user.credits || 0) + Number(slip.stake || 0);
+          user.totalStaked = Math.max(0, (user.totalStaked || 0) - Number(slip.stake || 0));
+        }
+      } else {
+        const hasVoid = picks.some(p => p.outcome === "void");
+        let payout;
+        if (hasVoid) {
+          const effOdd = Number(wonPicks.reduce((acc, p) => acc * Number(p.odd || 1), 1).toFixed(2));
+          payout = Math.round(Number(slip.stake || 0) * effOdd);
+        } else {
+          payout = Number(slip.potentialPayout || Math.round(Number(slip.stake || 0) * Number(slip.totalOdd || 1)));
+        }
+        slip.status = "won";
+        slip.settledPayout = payout;
+        slip.settledAt = new Date().toISOString();
+        if (user) {
+          user.credits = (user.credits || 0) + payout;
+          user.wins = (user.wins || 0) + 1;
+          user.totalWon = (user.totalWon || 0) + payout;
+        }
+      }
+      changed = true;
+    }
+  });
+
+  if (changed) {
+    saveUsers(users, true);
+    saveBetSlips(slips, !syncCloud);
+  }
+  return changed;
 }
 
 function computeGirone6Table() {
@@ -1280,6 +1567,40 @@ document.addEventListener("keydown", e => {
 function renderBettingTab() {
   const allMatches = getSeasonMatches();
   const openMatches = allMatches.filter(m => m.status === "open");
+  const settledMatches = allMatches.filter(m => m.status === "settled");
+
+  const recentBox = document.getElementById("recentResultsBox");
+  if (recentBox) {
+    if (settledMatches.length > 0) {
+      const latest = settledMatches[settledMatches.length - 1];
+      const homeLabel = latest.isHome ? "OPPIDUM SPORT CAGLIARI" : latest.opponent;
+      const awayLabel = latest.isHome ? latest.opponent : "OPPIDUM SPORT CAGLIARI";
+      const hScore = latest.isHome ? latest.scoreUs : latest.scoreThem;
+      const aScore = latest.isHome ? latest.scoreThem : latest.scoreUs;
+      const outcomeCls = latest.scoreUs > latest.scoreThem ? "badge-won" : latest.scoreUs < latest.scoreThem ? "badge-lost" : "badge-open";
+      const partialsTxt = Array.isArray(latest.partials) && latest.partials.length ? latest.partials.join(", ") : "";
+      recentBox.innerHTML = `
+        <div class="recent-result-card">
+          <div class="rr-head">
+            <span class="rr-label">${uiIcon("trophy", "ui-icon-sm")} Ultimo risultato · ${esc(latest.title)}</span>
+            <span class="badge ${outcomeCls}">Finale</span>
+          </div>
+          <div class="rr-scoreline">
+            <span class="rr-team ${latest.isHome ? "is-oppidum" : ""}">${esc(homeLabel)}</span>
+            <span class="rr-score-box mono-num">${hScore} – ${aScore}</span>
+            <span class="rr-team ${!latest.isHome ? "is-oppidum" : ""}">${esc(awayLabel)}</span>
+          </div>
+          <div class="rr-details">
+            ${partialsTxt ? `<div><strong>Parziali:</strong> <span class="mono-num">${esc(partialsTxt)}</span></div>` : ""}
+            ${latest.scorerDetails ? `<div><strong>Marcatori Oppidum:</strong> ${esc(latest.scorerDetails)}</div>` : ""}
+            ${latest.foulDetails ? `<div><strong>Falli:</strong> ${esc(latest.foulDetails)}</div>` : ""}
+          </div>
+        </div>
+      `;
+    } else {
+      recentBox.innerHTML = "";
+    }
+  }
 
   const catTabs = document.querySelector(".market-category-tabs");
 
@@ -1371,7 +1692,7 @@ function renderBettingTab() {
         <span class="ai-oracle-title">${uiIcon("activity", "ui-icon-sm")} Stima statistica Poisson</span>
         <span class="ai-oracle-xg">Gol attesi: <strong>Oppidum ${an.lambdaOppidum}</strong> vs <strong>${esc(activeMatch.opponent)} ${an.lambdaOpponent}</strong></span>
       </div>
-      <div class="ai-oracle-note">${esc(an.rivalNote || "Sfida di campionato Serie C")}</div>
+      <div class="ai-oracle-note">${esc(an.rivalNote || "Sfida di campionato Serie C")}${an.calibrationNote ? `<div class="ai-oracle-cal">${esc(an.calibrationNote)}</div>` : ""}</div>
       <div class="ai-prob-bar" aria-label="Probabilità esito finale 1 X 2">
         <div class="ai-prob-1" style="width:${an.prob1}%"></div>
         <div class="ai-prob-x" style="width:${an.probX}%"></div>
@@ -1758,12 +2079,13 @@ function renderMarketsForMatch(match) {
             const oddExactPlayer = computePlayerExactGoalsOdd(sc.expectedGoals || 0.25, chosenExact);
             const selExactP = isPickSelected(match.id, `SC_EXACT_${sc.playerId}_${chosenExact}`) ? "selected" : "";
             const histStr = typeof sc.histGoals === "number" ? `, ${sc.histGoals} gol prec.` : "";
+            const seasonStr = sc.newSeasonApps > 0 ? ` · ${sc.newSeasonGoals} gol stag. (${sc.newSeasonApps}p)` : "";
 
             return `
               <div class="scorer-market-row">
                 <div class="scorer-info">
                   <span class="scorer-name">${esc(sc.name)}</span>
-                  <span class="scorer-stat-pill">${esc(sc.role)}${histStr} · xG ${sc.expectedGoals}</span>
+                  <span class="scorer-stat-pill">${esc(sc.role)}${histStr}${seasonStr} · xG ${sc.expectedGoals}</span>
                 </div>
                 <div class="scorer-sublabel">Almeno N gol (1+ / 2+ / 3+)</div>
                 <div class="scorer-odds-mini">
@@ -1829,7 +2151,7 @@ function renderMarketsForMatch(match) {
               <div class="scorer-market-row">
                 <div class="scorer-info">
                   <span class="scorer-name">${esc(ex.name)}</span>
-                  <span class="scorer-stat-pill">${esc(ex.role)}</span>
+                  <span class="scorer-stat-pill">${esc(ex.role)}${ex.newSeasonApps > 0 ? ` · ${ex.newSeasonFouls}F (${ex.newSeasonApps}p)` : ""}</span>
                 </div>
                 <div class="scorer-sublabel">Numero esatto di falli</div>
                 <div class="scorer-odds-mini">
@@ -2404,7 +2726,7 @@ function placeBetSlip() {
 
     user.credits -= stake;
     user.totalStaked = (user.totalStaked || 0) + stake;
-    saveUsers(users);
+    saveUsers(users, true);
 
     const slips = getBetSlips();
     slips.unshift({
@@ -2421,7 +2743,7 @@ function placeBetSlip() {
       potentialPayout,
       status: "open"
     });
-    saveBetSlips(slips);
+    saveBetSlips(slips, false);
 
     appState.betSlip = [];
     closeMobileBetSlip();
@@ -2541,9 +2863,20 @@ function renderLeaderboardTab() {
   const groupedHtml = daysToShow.map(md => {
     const mdSlips = slips.filter(s => Number(s.matchday || 1) === md);
     const mdMatch = matches.find(m => Number(m.matchday) === md);
-    const headerLabel = mdMatch
-      ? `${md}ª Giornata · ${mdMatch.isHome ? "Oppidum S. Cagliari vs " + mdMatch.opponent : mdMatch.opponent + " vs Oppidum S. Cagliari"}`
-      : (mdSlips[0]?.matchdayLabel || `${md}ª Giornata`);
+    let headerLabel;
+    if (mdMatch) {
+      const hName = mdMatch.isHome ? "Oppidum S. Cagliari" : mdMatch.opponent;
+      const aName = mdMatch.isHome ? mdMatch.opponent : "Oppidum S. Cagliari";
+      if (mdMatch.status === "settled") {
+        const hSc = mdMatch.isHome ? mdMatch.scoreUs : mdMatch.scoreThem;
+        const aSc = mdMatch.isHome ? mdMatch.scoreThem : mdMatch.scoreUs;
+        headerLabel = `${md}ª Giornata · ${hName} ${hSc} – ${aSc} ${aName}`;
+      } else {
+        headerLabel = `${md}ª Giornata · ${hName} vs ${aName}`;
+      }
+    } else {
+      headerLabel = mdSlips[0]?.matchdayLabel || `${md}ª Giornata`;
+    }
 
     if (!mdSlips.length) {
       return `
@@ -2571,11 +2904,14 @@ function renderLeaderboardTab() {
 
         <div class="slip-list">
           ${mdSlips.map(s => {
+            const settledAmt = s.settledPayout !== undefined ? s.settledPayout : s.potentialPayout;
             const statusBadge = s.status === "open"
               ? `<span class="badge badge-open">In corso</span>`
               : s.status === "won"
-                ? `<span class="badge badge-won">Vinta (+${s.potentialPayout} Cr.)</span>`
-                : `<span class="badge badge-lost">Persa (-${s.stake} Cr.)</span>`;
+                ? `<span class="badge badge-won">Vinta (+${settledAmt} Cr.)</span>`
+                : s.status === "void"
+                  ? `<span class="badge badge-active">Rimborsata (+${s.stake} Cr.)</span>`
+                  : `<span class="badge badge-lost">Persa (-${s.stake} Cr.)</span>`;
 
             return `
               <div class="slip-history-card">
@@ -2587,16 +2923,25 @@ function renderLeaderboardTab() {
                   <div>${statusBadge}</div>
                 </div>
                 <div class="slip-history-picks">
-                  ${s.picks.map(p => `
-                    <div class="slip-history-pick-row">
-                      <span>${esc(cleanUiLabel(p.label))}</span>
-                      <span class="slip-history-odd">${p.odd.toFixed(2)}</span>
-                    </div>
-                  `).join("")}
+                  ${s.picks.map(p => {
+                    const oBadge = p.outcome === "won"
+                      ? `<span class="pick-outcome-tag is-won">Vinta${p.outcomeDetail ? ` · ${esc(p.outcomeDetail)}` : ""}</span>`
+                      : p.outcome === "lost"
+                        ? `<span class="pick-outcome-tag is-lost">Persa${p.outcomeDetail ? ` · ${esc(p.outcomeDetail)}` : ""}</span>`
+                        : p.outcome === "void"
+                          ? `<span class="pick-outcome-tag is-void">Void${p.outcomeDetail ? ` · ${esc(p.outcomeDetail)}` : ""}</span>`
+                          : "";
+                    return `
+                      <div class="slip-history-pick-row">
+                        <span class="slip-history-pick-label">${esc(cleanUiLabel(p.label))} ${oBadge}</span>
+                        <span class="slip-history-odd">${p.odd.toFixed(2)}</span>
+                      </div>
+                    `;
+                  }).join("")}
                 </div>
                 <div class="slip-history-footer">
                   <span>Puntata: <strong>${s.stake} Cr.</strong> · Quota totale: <strong>${s.totalOdd.toFixed(2)}</strong></span>
-                  <span>Vincita potenziale: <strong class="val-credits">${s.potentialPayout} crediti</strong></span>
+                  <span>${s.status === "won" ? `Vinta: <strong class="val-credits">${settledAmt} crediti</strong>` : s.status === "void" ? `Rimborsata: <strong class="val-credits">${s.stake} crediti</strong>` : `Vincita potenziale: <strong class="val-credits">${s.potentialPayout} crediti</strong>`}</span>
                 </div>
               </div>
             `;
@@ -2705,31 +3050,45 @@ function renderSeasonCalendar() {
     });
     oppGames.sort((a, b) => new Date(a.kickoffIso).getTime() - new Date(b.kickoffIso).getTime());
 
+    const reports = HISTORICAL_AI_REFERENCE.officialMatchReports || {};
     const rowsHtml = oppGames.map(g => {
       const isHome = g.home === OPPIDUM;
       const opponent = isHome ? g.away : g.home;
       const closed = Date.now() >= new Date(g.kickoffIso).getTime();
       const timeTxt = g.timeTbd ? "Orario da def." : g.time;
+      const hasScore = g.scoreHome !== null && g.scoreAway !== null;
+      const rep = hasScore ? reports[g.day] : null;
+      const oppScore = isHome ? g.scoreHome : g.scoreAway;
+      const rivScore = isHome ? g.scoreAway : g.scoreHome;
+      const finalBadgeCls = oppScore > rivScore ? "badge-won" : oppScore < rivScore ? "badge-lost" : "badge-open";
+      const reportLine = rep
+        ? `<div class="cal-report-line">Parziali: <span class="mono-num">${esc((rep.partials || []).join(", "))}</span>${rep.scorerDetails ? ` · ${esc(rep.scorerDetails)}` : ""}</div>`
+        : "";
       return `
         <div class="cal-match-row is-oppidum">
           <div class="cal-match-meta">
             <div class="cal-match-badges">
               <span class="badge badge-open">${g.day}ª Giornata · ${esc(g.leg)}</span>
               <span class="badge ${isHome ? "badge-won" : "badge-active"}">${isHome ? "Casa" : "Trasferta"}</span>
+              ${hasScore ? `<span class="badge ${finalBadgeCls}">Finale</span>` : ""}
             </div>
             <div class="cal-match-datetime mono-num">${esc(g.dateLabel)} · ${esc(timeTxt)}</div>
             <div class="cal-match-venue">${esc(g.venue)}</div>
           </div>
           <div class="cal-match-teams">
             <span class="${isHome ? "cal-team-oppidum" : ""}">${esc(g.home)}</span>
-            <span class="cal-vs">vs</span>
+            <span class="${hasScore ? "cal-score-pill mono-num" : "cal-vs"}">${hasScore ? `${g.scoreHome} – ${g.scoreAway}` : "vs"}</span>
             <span class="${!isHome ? "cal-team-oppidum" : ""}">${esc(g.away)}</span>
             <div class="cal-opp-sub">${isHome ? `Terramaini · vs ${esc(opponent)}` : `Trasferta sul campo di ${esc(opponent)}`}</div>
+            ${reportLine}
           </div>
           <div class="cal-match-action">
-            <button type="button" class="btn btn-primary btn-sm" onclick="openMatchFromCalendar('match_g${g.day}')">
-              <span>${closed ? "Dettagli" : "Vai alle quote"}</span>
-            </button>
+            ${hasScore
+              ? `<span class="cal-status-pill mono-num">Refertata</span>`
+              : `<button type="button" class="btn btn-primary btn-sm" onclick="openMatchFromCalendar('match_g${g.day}')">
+                  <span>${closed ? "Dettagli" : "Vai alle quote"}</span>
+                </button>`
+            }
           </div>
         </div>
       `;
@@ -2763,6 +3122,7 @@ function renderSeasonCalendar() {
     .slice()
     .sort((a, b) => getDaySortTime(a) - getDaySortTime(b));
 
+  const reportsAll = HISTORICAL_AI_REFERENCE.officialMatchReports || {};
   const daysHtml = filteredDays.map(dayObj => {
     const sortedMatches = [...(dayObj.matches || [])].sort(
       (a, b) => new Date(a.kickoffIso).getTime() - new Date(b.kickoffIso).getTime()
@@ -2774,6 +3134,10 @@ function renderSeasonCalendar() {
       const isHome = m.home === OPPIDUM;
       const timeTxt = m.timeTbd ? "Orario da def." : m.time;
       const hasScore = m.scoreHome !== null && m.scoreAway !== null;
+      const rep = isOpp && hasScore ? reportsAll[dayObj.day] : null;
+      const reportLine = rep
+        ? `<div class="cal-report-line">Parziali: <span class="mono-num">${esc((rep.partials || []).join(", "))}</span>${rep.scorerDetails ? ` · ${esc(rep.scorerDetails)}` : ""}</div>`
+        : "";
       return `
         <div class="cal-match-row ${isOpp ? "is-oppidum" : ""}">
           <div class="cal-match-meta">
@@ -2782,14 +3146,17 @@ function renderSeasonCalendar() {
           </div>
           <div class="cal-match-teams">
             <span class="${m.home === OPPIDUM ? "cal-team-oppidum" : ""}">${esc(m.home)}</span>
-            <span class="cal-vs">${hasScore ? `${m.scoreHome} – ${m.scoreAway}` : "–"}</span>
+            <span class="${hasScore ? "cal-score-pill mono-num" : "cal-vs"}">${hasScore ? `${m.scoreHome} – ${m.scoreAway}` : "–"}</span>
             <span class="${m.away === OPPIDUM ? "cal-team-oppidum" : ""}">${esc(m.away)}</span>
+            ${reportLine}
           </div>
           <div class="cal-match-action">
             ${isOpp
-              ? `<button type="button" class="btn btn-primary btn-sm" onclick="openMatchFromCalendar('match_g${dayObj.day}')">
-                  <span>Quote ${isHome ? "Casa" : "Trasf."}</span>
-                </button>`
+              ? hasScore
+                ? `<span class="cal-status-pill mono-num">Refertata</span>`
+                : `<button type="button" class="btn btn-primary btn-sm" onclick="openMatchFromCalendar('match_g${dayObj.day}')">
+                    <span>Quote ${isHome ? "Casa" : "Trasf."}</span>
+                  </button>`
               : `<span class="cal-status-pill mono-num">Girone 6</span>`
             }
           </div>
@@ -2817,7 +3184,7 @@ function renderSeasonCalendar() {
 function renderRosterPlayerSections(playerStats) {
 
   // 3. Tabella Completa Statistiche Giocatori + Schede Giocatori
-  const referenceOdds = generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.05, getAllRosterIds());
+  const referenceOdds = generateAiOddsForMatch("ANACONDA PALLANUOTO", true, 1.05, getAllRosterIds(), getSeasonMatches());
   const scorerMap = new Map(referenceOdds.scorerMarkets.map(s => [s.playerId, s]));
   const exclMap = new Map((referenceOdds.exclusionMarkets || []).map(e => [e.playerId, e]));
 
@@ -2846,7 +3213,7 @@ function renderRosterPlayerSections(playerStats) {
           <td class="num-col hide-mobile">${p.newSeasonApps}</td>
           <td class="num-col"><span class="val-credits">${p.newSeasonGoals}</span></td>
           <td>
-            <span class="val-neg">${p.newSeasonFouls || 0} falli</span>
+            <span class="val-neg">${p.newSeasonFouls || 0} ${(p.newSeasonFouls || 0) === 1 ? "fallo" : "falli"}</span>
             ${p.newSeasonOuts ? `<span class="badge badge-lost" style="margin-left:4px;">${p.newSeasonOuts} Out</span>` : ""}
             ${foulLogStr}
           </td>
@@ -2887,7 +3254,7 @@ function renderRosterPlayerSections(playerStats) {
             ${roleBadge}
           </div>
           <div class="player-card-stats">
-            <div><strong>Stagione:</strong> ${p.newSeasonGoals} gol, <span class="val-neg">${p.newSeasonFouls || 0} falli</span> (${p.newSeasonApps} pres.)</div>
+            <div><strong>Stagione:</strong> ${p.newSeasonGoals} gol, <span class="val-neg">${p.newSeasonFouls || 0} ${(p.newSeasonFouls || 0) === 1 ? "fallo" : "falli"}</span> (${p.newSeasonApps} pres.)</div>
             ${!p.isGk ? `<div><strong>Storico gol:</strong> ${p.histGoals} gol</div>` : ""}
             <div class="player-card-fouls-log">Falli stagione: ${esc(seasonFoulHistory)}</div>
           </div>
@@ -2914,12 +3281,26 @@ async function pullSharedStateFromCloud() {
     const data = payload?.data;
     if (!data) return;
 
+    const cloudRev = Number(data.stateRev || 0);
+    const hasSlips = Array.isArray(data.slips) && data.slips.length > 0;
+    // Ignora payload stantii pre-Giornata-1 privi di schedine
+    if (cloudRev < CLOUD_STATE_REV && !hasSlips) return;
+
+    const cloudMs = data.updatedAt ? new Date(data.updatedAt).getTime() : 0;
+    const localUpdatedRaw = localStorage.getItem(STORAGE_KEYS.STATE_UPDATED_AT);
+    const localMs = localUpdatedRaw ? new Date(localUpdatedRaw).getTime() : 0;
+    if (localMs > 0 && cloudMs > 0 && cloudMs < localMs) return;
+
     if (Array.isArray(data.users) && data.users.length) {
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data.users));
     }
-    if (Array.isArray(data.slips)) {
+    if (hasSlips) {
       localStorage.setItem(STORAGE_KEYS.BETS, JSON.stringify(data.slips));
     }
+    if (data.updatedAt) {
+      localStorage.setItem(STORAGE_KEYS.STATE_UPDATED_AT, data.updatedAt);
+    }
+    settleOpenBetsForSettledMatches({ syncCloud: true });
     renderAuthHeader();
     renderLeaderboardTab();
   } catch (e) {
@@ -2931,16 +3312,28 @@ async function pushSharedStateToCloud() {
   try {
     const users = getUsers();
     const slips = getBetSlips();
+    const updatedAt = new Date().toISOString();
+    let data = {
+      stateRev: CLOUD_STATE_REV,
+      users,
+      slips,
+      updatedAt
+    };
+    // api.restful-api.dev applica un limite di ~1KB su data: ripiega sulla sola classifica utenti se supera 920B
+    if (JSON.stringify(data).length > 920) {
+      data = {
+        stateRev: CLOUD_STATE_REV,
+        users,
+        slips: [],
+        updatedAt
+      };
+    }
     await fetch(CLOUD_SYNC_URL, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "oppidum-bet-state",
-        data: {
-          users,
-          slips,
-          updatedAt: new Date().toISOString()
-        }
+        data
       })
     });
   } catch (e) {}
@@ -3025,6 +3418,7 @@ function initConnectivityBanner() {
 window.addEventListener("DOMContentLoaded", () => {
   initThemeSystem();
   initConnectivityBanner();
+  settleOpenBetsForSettledMatches({ syncCloud: false });
   renderAuthHeader();
   renderBettingTab();
   renderBetSlip();
