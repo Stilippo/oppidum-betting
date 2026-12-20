@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261220-1" />
+  <link rel="stylesheet" href="css/style.css?v=20261220-2" />
 </head>
 <body>
   <a href="#mainWorkspace" class="skip-link">Vai al contenuto principale</a>
@@ -205,6 +205,12 @@
             <div>
               <h2 class="section-title">Storico schedine</h2>
               <p class="section-sub">Giocate registrate prima del fischio d'inizio, divise per giornata</p>
+            </div>
+            <div class="sync-status-bar">
+              <span id="cloudSyncStatus" class="sync-status-text" aria-live="polite">Sync cloud attivo</span>
+              <button type="button" id="manualSyncBtn" class="btn btn-outline btn-sm" onclick="manualRefreshCloud()">
+                <span>Aggiorna</span>
+              </button>
             </div>
           </div>
           <div id="allSlipsHistoryBox"></div>
@@ -386,6 +392,7 @@
       <p class="modal-desc">
         Inserisci il tuo nome o soprannome per giocare. I nuovi profili ricevono subito <strong>100&nbsp;crediti virtuali</strong>.
       </p>
+      <div id="loginResumeHint" hidden></div>
       <form onsubmit="handleSimpleLogin(event)" class="modal-form" novalidate>
         <div class="field">
           <label for="loginUsernameInput">Nome o nickname</label>
@@ -407,6 +414,7 @@
         </button>
       </form>
       <div id="existingUsersQuickList"></div>
+      <div id="loginLogoutSlot" class="login-logout-slot" hidden></div>
     </div>
   </div>
 
@@ -448,6 +456,6 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261220-1"></script>
+  <script src="js/app.js?v=20261220-2"></script>
 </body>
 </html>

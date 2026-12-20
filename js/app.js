@@ -9,16 +9,61 @@
 const STORAGE_KEYS = {
   USERS: "oppidum_season_users_v18",
   CURRENT_USER: "oppidum_season_current_user_v18",
+  CURRENT_USER_NAME: "oppidum_season_current_user_name_v18",
   BETS: "oppidum_season_bets_v18",
   MATCHES: "oppidum_season_matches_v28",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18",
-  STATE_UPDATED_AT: "oppidum_season_updated_at_v18"
+  STATE_UPDATED_AT: "oppidum_season_updated_at_v18",
+  DRAFT_SLIP: "oppidum_season_draft_slip_v18",
+  PENDING_SYNC: "oppidum_season_pending_sync_v18"
 };
 
+const CLOUD_API_BASE = "https://api.restful-api.dev/objects";
 const CLOUD_SYNC_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a1ef0b06e131f8";
-const CLOUD_STATE_REV = 2;
+const CLOUD_STATE_REV = 3;
+const CLOUD_CHUNK_SIZE = 750;
+const CLOUD_MAX_CHUNKS = 24;
 const STARTING_CREDITS = 100;
 const MIN_VALID_ODD = 1.08; // Esclude quote troppo vicine a 1.00 (< 1.08)
+
+const LEGACY_USER_BASELINES = {
+  u_1: { credits: 145, wins: 2, losses: 0, totalStaked: 30, totalWon: 75 },
+  u_2: { credits: 120, wins: 1, losses: 1, totalStaked: 25, totalWon: 45 },
+  u_3: { credits: 100, wins: 0, losses: 0, totalStaked: 0,  totalWon: 0  },
+  u_4: { credits: 90,  wins: 0, losses: 1, totalStaked: 10, totalWon: 0  },
+  u_5: { credits: 80,  wins: 0, losses: 1, totalStaked: 20, totalWon: 0  }
+};
+const SEED_SLIP_IDS = new Set(["slip_ex_1", "slip_ex_2", "slip_ex_3"]);
+
+// Fallback in memoria per Safari Privato / WebView in-app (es. WhatsApp) dove localStorage può lanciare SecurityError
+const memoryStorageFallback = new Map();
+
+function safeStorageGet(key) {
+  try {
+    const val = localStorage.getItem(key);
+    if (val !== null) return val;
+  } catch (e) {}
+  return memoryStorageFallback.has(key) ? memoryStorageFallback.get(key) : null;
+}
+
+function safeStorageSet(key, val) {
+  const s = String(val);
+  try {
+    localStorage.setItem(key, s);
+  } catch (e) {}
+  memoryStorageFallback.set(key, s);
+}
+
+function safeStorageRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch (e) {}
+  memoryStorageFallback.delete(key);
+}
+
+function normUserName(name) {
+  return String(name ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+}
 
 // ============================================================
 // 1. GIRONE 6 — C.R. SARDEGNA (QUESTA STAGIONE)
@@ -96,6 +141,7 @@ const HISTORICAL_AI_REFERENCE = {
       playerFouls: { pilia_fl: 2, morzetti: 2, sacco: 1, piras: 1, pittotti: 1, cannas: 1 },
       scorerDetails: "Piras 4 (1 rig.), Sacco G 3 (1 rig.), Troncia 2, Ballestri 1 (beduina), Erriu 1, Morzetti 1",
       foulDetails: "Pilia FL 2, Morzetti 2, Sacco G 1, Piras 1, Pittotti 1, Cannas 1 · Ammonizione squadra (3°T)",
+      teamFoulNote: "Ammonizione squadra (3°T)",
       specialOutcomes: {
         gk_atzeni_goal: false,
         gk_faret_goal: false,
@@ -316,6 +362,8 @@ let appState = {
   selectedHistoryMatchday: "ALL",
   calendarFilter: "oppidum", // oppidum | all | andata | ritorno
   betSlip: [],
+  draftStake: 10,
+  resumeBetSlipAfterLogin: false,
   // Selezione dinamica utente per Over/Under, Gol Esatti (min 1) e Handicap (sia negativi che positivi)
   customSelections: {
     ouMatchLine: null,
@@ -458,8 +506,52 @@ function formatKickoffCountdown(kickoffIso) {
 // ============================================================
 // 3. SISTEMA DI LOGIN SEMPLICE & CREDITI (100 CREDITI INIZIALI)
 // ============================================================
+function formatPlayerShortName(rawName) {
+  const s = String(rawName || "").trim();
+  if (!s) return "";
+  return s.split(/\s+/).map(part => {
+    if (part.length <= 2 && /^[A-Z]+$/.test(part)) return part;
+    return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+  }).join(" ");
+}
+
+function formatMatchFoulsBreakdown(matchOrReport) {
+  if (!matchOrReport) return "";
+  const presentIds = Array.isArray(matchOrReport.presentPlayerIds) ? matchOrReport.presentPlayerIds : [];
+  const foulsMap = matchOrReport.playerFouls || {};
+  const rosterById = new Map((HISTORICAL_AI_REFERENCE.roster || []).map(p => [p.id, p]));
+
+  const withFouls = [];
+  const zeroFouls = [];
+
+  presentIds.forEach(pid => {
+    const p = rosterById.get(pid);
+    const label = formatPlayerShortName(p ? p.name : pid);
+    const f = Math.max(0, Number(foulsMap[pid] || 0));
+    if (f > 0) {
+      withFouls.push({ label, f });
+    } else {
+      zeroFouls.push(label);
+    }
+  });
+
+  withFouls.sort((a, b) => b.f - a.f || a.label.localeCompare(b.label));
+
+  const parts = [];
+  if (withFouls.length) {
+    parts.push(withFouls.map(x => `${x.label} (${x.f})`).join(", "));
+  }
+  if (zeroFouls.length) {
+    parts.push(`0 falli: ${zeroFouls.join(", ")}`);
+  }
+  if (matchOrReport.teamFoulNote) {
+    parts.push(matchOrReport.teamFoulNote);
+  }
+  return parts.join(" · ");
+}
+
 function getUsers() {
-  const raw = localStorage.getItem(STORAGE_KEYS.USERS);
+  const raw = safeStorageGet(STORAGE_KEYS.USERS);
   if (raw) {
     try {
       const list = JSON.parse(raw);
@@ -473,34 +565,85 @@ function getUsers() {
     { id: "u_4", name: "Scommettitore 4", credits: 90,  wins: 0, losses: 1, totalStaked: 10, totalWon: 0  },
     { id: "u_5", name: "Scommettitore 5", credits: 80,  wins: 0, losses: 1, totalStaked: 20, totalWon: 0  }
   ];
-  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(initialUsers));
+  safeStorageSet(STORAGE_KEYS.USERS, JSON.stringify(initialUsers));
   return initialUsers;
 }
 
 function saveUsers(users, skipCloud = false) {
-  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-  localStorage.setItem(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
+  safeStorageSet(STORAGE_KEYS.USERS, JSON.stringify(users));
+  safeStorageSet(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
   if (!skipCloud) pushSharedStateToCloud();
 }
 
 function getCurrentUser() {
   const users = getUsers();
-  const savedId = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+  const savedId = safeStorageGet(STORAGE_KEYS.CURRENT_USER);
   if (savedId) {
     const found = users.find(u => u.id === savedId);
     if (found) return found;
+  }
+  const savedName = safeStorageGet(STORAGE_KEYS.CURRENT_USER_NAME);
+  if (savedName) {
+    const norm = normUserName(savedName);
+    const byName = users.find(u => normUserName(u.name) === norm);
+    if (byName) {
+      safeStorageSet(STORAGE_KEYS.CURRENT_USER, byName.id);
+      return byName;
+    }
   }
   return null;
 }
 
 function setCurrentUser(userId) {
   if (!userId) {
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    safeStorageRemove(STORAGE_KEYS.CURRENT_USER);
+    safeStorageRemove(STORAGE_KEYS.CURRENT_USER_NAME);
   } else {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, userId);
+    safeStorageSet(STORAGE_KEYS.CURRENT_USER, userId);
+    const u = getUsers().find(x => x.id === userId);
+    if (u) {
+      safeStorageSet(STORAGE_KEYS.CURRENT_USER_NAME, u.name);
+    }
   }
   renderAuthHeader();
+  renderBetSlip();
   renderLeaderboardTab();
+}
+
+function logoutCurrentUser() {
+  appState.resumeBetSlipAfterLogin = false;
+  setCurrentUser(null);
+  closeLoginModal();
+  showToast("Sei uscito dal profilo.");
+}
+
+function renderLoginResumeAndLogoutUi() {
+  const hint = document.getElementById("loginResumeHint");
+  if (hint) {
+    if (appState.resumeBetSlipAfterLogin && appState.betSlip.length > 0) {
+      const n = appState.betSlip.length;
+      hint.innerHTML = `<div class="login-resume-banner">Hai <strong>${n} ${n === 1 ? "quota pronta" : "quote pronte"}</strong> in schedina: accedi per confermarla.</div>`;
+      hint.hidden = false;
+    } else {
+      hint.innerHTML = "";
+      hint.hidden = true;
+    }
+  }
+  const logoutSlot = document.getElementById("loginLogoutSlot");
+  if (logoutSlot) {
+    const cur = getCurrentUser();
+    if (cur) {
+      logoutSlot.innerHTML = `
+        <button type="button" class="btn btn-outline btn-sm btn-block" onclick="logoutCurrentUser()">
+          Esci da ${esc(cur.name)}
+        </button>
+      `;
+      logoutSlot.hidden = false;
+    } else {
+      logoutSlot.innerHTML = "";
+      logoutSlot.hidden = true;
+    }
+  }
 }
 
 function openLoginModal() {
@@ -511,12 +654,14 @@ function openLoginModal() {
     errEl.textContent = "";
     errEl.hidden = true;
   }
+  renderLoginResumeAndLogoutUi();
   renderQuickLoginUsersList();
   modal.classList.add("is-open");
   modal.setAttribute("aria-hidden", "false");
   if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
     setTimeout(() => document.getElementById("loginUsernameInput")?.focus(), 40);
   }
+  pullSharedStateFromCloud();
 }
 
 function closeLoginModal() {
@@ -526,11 +671,33 @@ function closeLoginModal() {
   modal.setAttribute("aria-hidden", "true");
 }
 
-function handleSimpleLogin(e) {
+function finishLoginFlow(user, isNew = false) {
+  setCurrentUser(user.id);
+  const resume = appState.resumeBetSlipAfterLogin && appState.betSlip.length > 0;
+  appState.resumeBetSlipAfterLogin = false;
+  closeLoginModal();
+
+  if (resume) {
+    renderBetSlip();
+    if (typeof window !== "undefined" && window.innerWidth <= 960) {
+      openMobileBetSlip();
+    } else {
+      document.getElementById("betslipSidebar")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    showToast(`Accesso effettuato come <strong>${esc(user.name)}</strong> — ora premi <strong>Gioca schedina</strong> per confermare!`);
+  } else if (isNew) {
+    showToast(`Benvenuto <strong>${esc(user.name)}</strong>: profilo creato con <strong>${STARTING_CREDITS} crediti</strong>.`);
+  } else {
+    showToast(`Bentornato <strong>${esc(user.name)}</strong>. Saldo attivo: <strong>${user.credits} crediti</strong>.`);
+  }
+}
+
+async function handleSimpleLogin(e) {
   if (e) e.preventDefault();
   const input = document.getElementById("loginUsernameInput");
   const errEl = document.getElementById("loginUsernameError");
-  const name = (input?.value || "").trim();
+  const submitBtn = e?.target?.querySelector?.('button[type="submit"]') || document.querySelector('#loginModal button[type="submit"]');
+  const name = (input?.value || "").replace(/\s+/g, " ").trim();
   if (!name) {
     if (errEl) {
       errEl.textContent = "Inserisci il tuo nome o soprannome per accedere.";
@@ -544,38 +711,53 @@ function handleSimpleLogin(e) {
     errEl.hidden = true;
   }
 
-  const users = getUsers();
-  let user = users.find(u => u.name.toLowerCase() === name.toLowerCase());
-
-  if (!user) {
-    user = {
-      id: uid("u"),
-      name,
-      credits: STARTING_CREDITS,
-      wins: 0,
-      losses: 0,
-      totalStaked: 0,
-      totalWon: 0
-    };
-    users.push(user);
-    saveUsers(users);
-    showToast(`Benvenuto <strong>${esc(user.name)}</strong>: profilo creato con <strong>${STARTING_CREDITS} crediti</strong>.`);
-  } else {
-    showToast(`Bentornato <strong>${esc(user.name)}</strong>. Saldo attivo: <strong>${user.credits} crediti</strong>.`);
+  const prevBtnText = submitBtn ? submitBtn.textContent : "";
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Accesso in corso...";
   }
 
-  setCurrentUser(user.id);
-  if (input) input.value = "";
-  closeLoginModal();
+  try {
+    // Sincronizza prima con il cloud per trovare eventuali profili già creati da altri dispositivi
+    await pullSharedStateFromCloud({ force: true, timeoutMs: 3500 });
+
+    const users = getUsers();
+    const norm = normUserName(name);
+    let user = users.find(u => normUserName(u.name) === norm);
+    let isNew = false;
+
+    if (!user) {
+      isNew = true;
+      user = {
+        id: uid("u"),
+        name,
+        credits: STARTING_CREDITS,
+        wins: 0,
+        losses: 0,
+        totalStaked: 0,
+        totalWon: 0
+      };
+      users.push(user);
+      saveUsers(users, true);
+      setCurrentUser(user.id);
+      await pushSharedStateToCloud({ timeoutMs: 4500 });
+    }
+
+    if (input) input.value = "";
+    finishLoginFlow(user, isNew);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevBtnText || "Entra nel gioco";
+    }
+  }
 }
 
 function quickLoginAs(userId) {
   const users = getUsers();
   const user = users.find(u => u.id === userId);
   if (!user) return;
-  setCurrentUser(user.id);
-  closeLoginModal();
-  showToast(`Accesso effettuato come <strong>${esc(user.name)}</strong> (${user.credits} crediti).`);
+  finishLoginFlow(user, false);
 }
 
 function renderQuickLoginUsersList() {
@@ -590,7 +772,7 @@ function renderQuickLoginUsersList() {
     <div class="quick-users-label">Oppure accedi con un profilo esistente:</div>
     <div class="quick-users-list">
       ${users.map(u => `
-        <button type="button" class="btn btn-outline btn-sm" onclick="quickLoginAs('${esc(u.id)}')">
+        <button type="button" class="btn btn-outline btn-sm" onclick="quickLoginAs('${jsStr(u.id)}')">
           ${uiIcon("user", "ui-icon-sm")}
           <span>${esc(u.name)}</span>
           <span class="quick-user-credits">${u.credits} Cr.</span>
@@ -680,7 +862,7 @@ function probToScorerOdd(prob, margin = 1.06, minOdd = 1.10, maxOdd = 99.0) {
 }
 
 function getHistoricalAppearancesMap() {
-  const raw = localStorage.getItem(STORAGE_KEYS.APPEARANCES_REF);
+  const raw = safeStorageGet(STORAGE_KEYS.APPEARANCES_REF);
   if (raw) {
     try { return JSON.parse(raw); } catch (e) {}
   }
@@ -696,7 +878,7 @@ function computeNewSeasonPlayerStats(matchesOverride = null) {
   if (Array.isArray(matchesOverride)) {
     playedMatches = matchesOverride.filter(m => m.status === "settled");
   } else {
-    const raw = localStorage.getItem(STORAGE_KEYS.MATCHES);
+    const raw = safeStorageGet(STORAGE_KEYS.MATCHES);
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
@@ -752,7 +934,7 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
     settledMatches = matchesOverride.filter(m => m.status === "settled");
   } else {
     try {
-      const rawMatches = localStorage.getItem(STORAGE_KEYS.MATCHES);
+      const rawMatches = safeStorageGet(STORAGE_KEYS.MATCHES);
       if (rawMatches) {
         const parsedMatches = JSON.parse(rawMatches);
         if (Array.isArray(parsedMatches)) {
@@ -1123,7 +1305,7 @@ function getAllRosterIds() {
 }
 
 function getSeasonMatches() {
-  const raw = localStorage.getItem(STORAGE_KEYS.MATCHES);
+  const raw = safeStorageGet(STORAGE_KEYS.MATCHES);
   if (raw) {
     try {
       const parsed = JSON.parse(raw);
@@ -1170,6 +1352,7 @@ function getSeasonMatches() {
         playerFouls: { ...(rep.playerFouls || {}) },
         scorerDetails: rep.scorerDetails || "",
         foulDetails: rep.foulDetails || "",
+        teamFoulNote: rep.teamFoulNote || "",
         specialOutcomes: { ...(rep.specialOutcomes || {}) },
         analysis: null
       });
@@ -1213,16 +1396,16 @@ function getSeasonMatches() {
     );
   });
 
-  localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(officialMatches));
+  safeStorageSet(STORAGE_KEYS.MATCHES, JSON.stringify(officialMatches));
   return officialMatches;
 }
 
 function saveSeasonMatches(matches) {
-  localStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(matches));
+  safeStorageSet(STORAGE_KEYS.MATCHES, JSON.stringify(matches));
 }
 
 function getBetSlips() {
-  const raw = localStorage.getItem(STORAGE_KEYS.BETS);
+  const raw = safeStorageGet(STORAGE_KEYS.BETS);
   if (raw) {
     try {
       const parsed = JSON.parse(raw);
@@ -1232,10 +1415,12 @@ function getBetSlips() {
   const initialSlips = [
     {
       id: "slip_ex_1",
+      isSeedSlip: true,
       userId: "u_1",
       userName: "Scommettitore 1",
       matchday: 1,
       matchdayLabel: "1ª Giornata · R.N. CAGLIARI vs OPPIDUM SPORT CAGLIARI",
+      placedAtIso: "2026-12-16T14:30:00+01:00",
       createdAt: "16 dic, 14:30",
       picks: [
         { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "1X2_2", label: "2 · Oppidum", odd: 2.65, outcome: "lost", outcomeDetail: "15-12" },
@@ -1250,10 +1435,12 @@ function getBetSlips() {
     },
     {
       id: "slip_ex_2",
+      isSeedSlip: true,
       userId: "u_2",
       userName: "Scommettitore 2",
       matchday: 1,
       matchdayLabel: "1ª Giornata · R.N. CAGLIARI vs OPPIDUM SPORT CAGLIARI",
+      placedAtIso: "2026-12-16T14:45:00+01:00",
       createdAt: "16 dic, 14:45",
       picks: [
         { matchId: "match_g1", matchday: 1, matchTitle: "1ª Giornata: R.N. CAGLIARI vs Oppidum", marketKey: "gk_rigore", label: "ATZENI o FARET para almeno un rigore (5m)", odd: 2.75, outcome: "lost", outcomeDetail: "Non verificato" }
@@ -1267,10 +1454,12 @@ function getBetSlips() {
     },
     {
       id: "slip_ex_3",
+      isSeedSlip: true,
       userId: "u_3",
       userName: "Scommettitore 3",
       matchday: 3,
       matchdayLabel: "3ª Giornata · OPPIDUM SPORT CAGLIARI vs VILLA AURELIA S.C.",
+      placedAtIso: "2026-12-16T15:00:00+01:00",
       createdAt: "16 dic, 15:00",
       picks: [
         { matchId: "match_g3", matchday: 3, matchTitle: "3ª Giornata: Oppidum vs VILLA AURELIA S.C.", marketKey: "DC_1X", label: "1X (Oppidum o pari)", odd: 1.55 },
@@ -1282,14 +1471,76 @@ function getBetSlips() {
       status: "open"
     }
   ];
-  localStorage.setItem(STORAGE_KEYS.BETS, JSON.stringify(initialSlips));
+  safeStorageSet(STORAGE_KEYS.BETS, JSON.stringify(initialSlips));
   return initialSlips;
 }
 
 function saveBetSlips(slips, skipCloud = false) {
-  localStorage.setItem(STORAGE_KEYS.BETS, JSON.stringify(slips));
-  localStorage.setItem(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
+  safeStorageSet(STORAGE_KEYS.BETS, JSON.stringify(slips));
+  safeStorageSet(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
   if (!skipCloud) pushSharedStateToCloud();
+}
+
+function recomputeAllUsersFromSlips(users, slips) {
+  const safeUsers = Array.isArray(users) ? users : [];
+  const safeSlips = Array.isArray(slips) ? slips : [];
+
+  return safeUsers.map(u => {
+    const base = LEGACY_USER_BASELINES[u.id] || {
+      credits: STARTING_CREDITS,
+      wins: 0,
+      losses: 0,
+      totalStaked: 0,
+      totalWon: 0
+    };
+    let credits = base.credits;
+    let wins = base.wins;
+    let losses = base.losses;
+    let totalStaked = base.totalStaked;
+    let totalWon = base.totalWon;
+
+    const uNorm = normUserName(u.name);
+    safeSlips.forEach(s => {
+      if (!s) return;
+      const matchesUser = s.userId === u.id || (uNorm && normUserName(s.userName) === uNorm);
+      if (!matchesUser) return;
+
+      const isSeed = !!s.isSeedSlip || SEED_SLIP_IDS.has(s.id);
+      const stake = Number(s.stake || 0);
+      const payout = Number(s.settledPayout !== undefined ? s.settledPayout : (s.potentialPayout || 0));
+
+      if (!isSeed) {
+        if (s.status !== "void") {
+          credits -= stake;
+          totalStaked += stake;
+        }
+        if (s.status === "won") {
+          credits += payout;
+          wins += 1;
+          totalWon += payout;
+        } else if (s.status === "lost") {
+          losses += 1;
+        }
+      } else {
+        if (s.status === "won") {
+          credits += payout;
+          wins += 1;
+          totalWon += payout;
+        } else if (s.status === "lost") {
+          losses += 1;
+        }
+      }
+    });
+
+    return {
+      ...u,
+      credits: Math.max(0, Math.round(credits)),
+      wins,
+      losses,
+      totalStaked: Math.round(totalStaked),
+      totalWon: Math.round(totalWon)
+    };
+  });
 }
 
 function evaluatePickOutcome(pick, match) {
@@ -1394,17 +1645,11 @@ function settleOpenBetsForSettledMatches({ syncCloud = true } = {}) {
 
     const hasLost = picks.some(p => p.outcome === "lost");
     const hasOpen = picks.some(p => p.outcome === "open");
-    const user = users.find(
-      u => u.id === slip.userId || String(u.name || "").toLowerCase() === String(slip.userName || "").toLowerCase()
-    );
 
     if (hasLost) {
       slip.status = "lost";
       slip.settledPayout = 0;
       slip.settledAt = new Date().toISOString();
-      if (user) {
-        user.losses = (user.losses || 0) + 1;
-      }
       changed = true;
     } else if (!hasOpen) {
       const wonPicks = picks.filter(p => p.outcome === "won");
@@ -1412,10 +1657,6 @@ function settleOpenBetsForSettledMatches({ syncCloud = true } = {}) {
         slip.status = "void";
         slip.settledPayout = Number(slip.stake || 0);
         slip.settledAt = new Date().toISOString();
-        if (user) {
-          user.credits = (user.credits || 0) + Number(slip.stake || 0);
-          user.totalStaked = Math.max(0, (user.totalStaked || 0) - Number(slip.stake || 0));
-        }
       } else {
         const hasVoid = picks.some(p => p.outcome === "void");
         let payout;
@@ -1428,18 +1669,14 @@ function settleOpenBetsForSettledMatches({ syncCloud = true } = {}) {
         slip.status = "won";
         slip.settledPayout = payout;
         slip.settledAt = new Date().toISOString();
-        if (user) {
-          user.credits = (user.credits || 0) + payout;
-          user.wins = (user.wins || 0) + 1;
-          user.totalWon = (user.totalWon || 0) + payout;
-        }
       }
       changed = true;
     }
   });
 
   if (changed) {
-    saveUsers(users, true);
+    const recomputedUsers = recomputeAllUsersFromSlips(users, slips);
+    saveUsers(recomputedUsers, true);
     saveBetSlips(slips, !syncCloud);
   }
   return changed;
@@ -1528,6 +1765,9 @@ function switchTab(tabId, opts = {}) {
   if (opts.scroll !== false) {
     window.scrollTo({ top: 0, behavior: "auto" });
   }
+  if (targetTab === "leaderboard") {
+    pullSharedStateFromCloud();
+  }
 }
 
 function scrollToPalinsesto() {
@@ -1579,6 +1819,7 @@ function renderBettingTab() {
       const aScore = latest.isHome ? latest.scoreThem : latest.scoreUs;
       const outcomeCls = latest.scoreUs > latest.scoreThem ? "badge-won" : latest.scoreUs < latest.scoreThem ? "badge-lost" : "badge-open";
       const partialsTxt = Array.isArray(latest.partials) && latest.partials.length ? latest.partials.join(", ") : "";
+      const foulsBreakdown = formatMatchFoulsBreakdown(latest) || latest.foulDetails || "";
       recentBox.innerHTML = `
         <div class="recent-result-card">
           <div class="rr-head">
@@ -1593,7 +1834,7 @@ function renderBettingTab() {
           <div class="rr-details">
             ${partialsTxt ? `<div><strong>Parziali:</strong> <span class="mono-num">${esc(partialsTxt)}</span></div>` : ""}
             ${latest.scorerDetails ? `<div><strong>Marcatori Oppidum:</strong> ${esc(latest.scorerDetails)}</div>` : ""}
-            ${latest.foulDetails ? `<div><strong>Falli:</strong> ${esc(latest.foulDetails)}</div>` : ""}
+            ${foulsBreakdown ? `<div><strong>Falli per giocatore:</strong> ${esc(foulsBreakdown)}</div>` : ""}
           </div>
         </div>
       `;
@@ -2473,6 +2714,31 @@ function findPickConflicts(match, existingMatchPicks, newPick) {
   return null;
 }
 
+function saveDraftBetSlip() {
+  try {
+    safeStorageSet(STORAGE_KEYS.DRAFT_SLIP, JSON.stringify({
+      picks: Array.isArray(appState.betSlip) ? appState.betSlip : [],
+      stake: Number(appState.draftStake || 10)
+    }));
+  } catch (e) {}
+}
+
+function loadDraftBetSlip() {
+  const raw = safeStorageGet(STORAGE_KEYS.DRAFT_SLIP);
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    const matches = getSeasonMatches();
+    const picks = Array.isArray(parsed?.picks) ? parsed.picks : [];
+    appState.betSlip = picks.filter(p => {
+      const m = matches.find(x => x.id === p.matchId);
+      return m && !isMatchBettingClosed(m);
+    });
+    const st = parseInt(parsed?.stake, 10);
+    if (!isNaN(st) && st >= 1) appState.draftStake = st;
+  } catch (e) {}
+}
+
 function toggleBetPick(matchId, matchTitle, marketKey, label, odd) {
   const matches = getSeasonMatches();
   const match = matches.find(m => m.id === matchId);
@@ -2488,6 +2754,7 @@ function toggleBetPick(matchId, matchTitle, marketKey, label, odd) {
   const exactIdx = appState.betSlip.findIndex(i => i.matchId === matchId && i.marketKey === marketKey);
   if (exactIdx >= 0) {
     appState.betSlip.splice(exactIdx, 1);
+    saveDraftBetSlip();
     renderBettingTab();
     renderBetSlip();
     return;
@@ -2512,6 +2779,7 @@ function toggleBetPick(matchId, matchTitle, marketKey, label, odd) {
   }
 
   appState.betSlip.push(newPick);
+  saveDraftBetSlip();
   renderBettingTab();
   renderBetSlip();
 }
@@ -2521,6 +2789,7 @@ let isSubmittingSlip = false;
 
 function removeBetPick(pickId) {
   appState.betSlip = appState.betSlip.filter(i => i.id !== pickId);
+  saveDraftBetSlip();
   renderBettingTab();
   renderBetSlip();
 }
@@ -2529,6 +2798,7 @@ function clearBetSlip() {
   if (!appState.betSlip.length) return;
   lastClearedSlip = [...appState.betSlip];
   appState.betSlip = [];
+  saveDraftBetSlip();
   renderBettingTab();
   renderBetSlip();
   showToast("Schedina svuotata", {
@@ -2538,6 +2808,7 @@ function clearBetSlip() {
       if (!lastClearedSlip.length) return;
       appState.betSlip = [...lastClearedSlip];
       lastClearedSlip = [];
+      saveDraftBetSlip();
       renderBettingTab();
       renderBetSlip();
     }
@@ -2545,9 +2816,12 @@ function clearBetSlip() {
 }
 
 function setQuickStake(amount) {
+  const n = Math.max(1, parseInt(amount, 10) || 10);
+  appState.draftStake = n;
+  saveDraftBetSlip();
   const input = document.getElementById("betStakeInput");
   if (input) {
-    input.value = amount;
+    input.value = n;
     updateBetSlipMath();
   }
 }
@@ -2586,8 +2860,11 @@ function renderBetSlip() {
     return;
   }
 
+  const currentUser = getCurrentUser();
   const stakeInput = document.getElementById("betStakeInput");
-  const currentStake = stakeInput ? Math.max(1, parseInt(stakeInput.value, 10) || 10) : 10;
+  const rawInputStake = stakeInput ? parseInt(String(stakeInput.value).trim(), 10) : NaN;
+  const fallbackStake = Math.max(1, Math.min(Number(appState.draftStake || 10), currentUser ? Math.max(1, currentUser.credits) : 10));
+  const currentStake = !isNaN(rawInputStake) && rawInputStake >= 1 ? rawInputStake : fallbackStake;
   const totalOdd = appState.betSlip.reduce((acc, item) => acc * item.odd, 1);
   const potentialWin = Math.round(currentStake * totalOdd);
   if (mobSummaryEl) mobSummaryEl.textContent = `Quota ${totalOdd.toFixed(2)} · Apri`;
@@ -2598,7 +2875,7 @@ function renderBetSlip() {
         <div class="bs-item">
           <div class="bs-item-top">
             <span>${esc(item.matchTitle)}</span>
-            <button type="button" class="bs-remove" onclick="removeBetPick('${esc(item.id)}')" aria-label="Rimuovi ${esc(item.label)}">
+            <button type="button" class="bs-remove" onclick="removeBetPick('${jsStr(item.id)}')" aria-label="Rimuovi ${esc(item.label)}">
               ${uiIcon("x", "ui-icon-sm")}
             </button>
           </div>
@@ -2651,9 +2928,16 @@ function renderBetSlip() {
 function updateBetSlipMath() {
   const stakeInput = document.getElementById("betStakeInput");
   const errEl = document.getElementById("betStakeError");
-  const currentStake = stakeInput ? Math.max(1, parseInt(stakeInput.value, 10) || 1) : 10;
+  const rawVal = stakeInput ? String(stakeInput.value).trim() : String(appState.draftStake || 10);
+  const parsedStake = parseInt(rawVal, 10);
+  const isInvalid = !rawVal || isNaN(parsedStake) || parsedStake < 1;
+  const calcStake = isInvalid ? 0 : parsedStake;
+  if (!isInvalid) {
+    appState.draftStake = parsedStake;
+    saveDraftBetSlip();
+  }
   const totalOdd = appState.betSlip.reduce((acc, item) => acc * item.odd, 1);
-  const potentialWin = Math.round(currentStake * totalOdd);
+  const potentialWin = Math.round(calcStake * totalOdd);
   const oddEl = document.getElementById("bsTotalOddVal");
   const payEl = document.getElementById("bsPayoutVal");
   if (oddEl) oddEl.textContent = totalOdd.toFixed(2);
@@ -2661,7 +2945,13 @@ function updateBetSlipMath() {
 
   const currentUser = getCurrentUser();
   if (errEl) {
-    if (currentUser && currentStake > currentUser.credits) {
+    if (isInvalid) {
+      errEl.textContent = "Inserisci una puntata valida (minimo 1 credito).";
+      errEl.hidden = false;
+    } else if (currentUser && currentUser.credits < 1) {
+      errEl.textContent = "Crediti esauriti (0 Cr.). Attendi la refertazione delle gare.";
+      errEl.hidden = false;
+    } else if (currentUser && parsedStake > currentUser.credits) {
       errEl.textContent = `Saldo insufficiente: hai ${currentUser.credits} Cr. disponibili. Riduci la puntata.`;
       errEl.hidden = false;
     } else {
@@ -2671,10 +2961,11 @@ function updateBetSlipMath() {
   }
 }
 
-function placeBetSlip() {
+async function placeBetSlip() {
   if (!appState.betSlip.length || isSubmittingSlip) return;
   const currentUser = getCurrentUser();
   if (!currentUser) {
+    appState.resumeBetSlipAfterLogin = true;
     closeMobileBetSlip();
     openLoginModal();
     showToast("Accedi prima con il tuo nome per registrare la schedina.");
@@ -2688,17 +2979,45 @@ function placeBetSlip() {
     if (isMatchBettingClosed(m)) {
       showToast(`Scommessa non conteggiata: "${esc(pick.matchTitle)}" è già iniziata.`);
       appState.betSlip = appState.betSlip.filter(x => x.matchId !== pick.matchId);
+      saveDraftBetSlip();
       renderBettingTab();
       renderBetSlip();
       return;
     }
   }
 
-  const users = getUsers();
-  const user = users.find(u => u.id === currentUser.id);
   const stakeInput = document.getElementById("betStakeInput");
   const errEl = document.getElementById("betStakeError");
-  const stake = stakeInput ? Math.max(1, parseInt(stakeInput.value, 10) || 10) : 10;
+  const rawVal = stakeInput ? String(stakeInput.value).trim() : String(appState.draftStake || 10);
+  const stake = parseInt(rawVal, 10);
+
+  if (!rawVal || isNaN(stake) || stake < 1) {
+    if (errEl) {
+      errEl.textContent = "Inserisci una puntata valida (minimo 1 credito).";
+      errEl.hidden = false;
+    }
+    stakeInput?.focus();
+    return;
+  }
+
+  const users = getUsers();
+  const user = users.find(u => u.id === currentUser.id) || users.find(u => normUserName(u.name) === normUserName(currentUser.name));
+  if (!user) {
+    appState.resumeBetSlipAfterLogin = true;
+    setCurrentUser(null);
+    closeMobileBetSlip();
+    openLoginModal();
+    showToast("Profilo non trovato: accedi di nuovo per confermare la schedina.");
+    return;
+  }
+
+  if (user.credits < 1) {
+    if (errEl) {
+      errEl.textContent = "Crediti esauriti (0 Cr.). Attendi la refertazione delle gare.";
+      errEl.hidden = false;
+    }
+    return;
+  }
 
   if (user.credits < stake) {
     if (errEl) {
@@ -2711,7 +3030,11 @@ function placeBetSlip() {
 
   isSubmittingSlip = true;
   const submitBtn = document.getElementById("placeSlipBtn");
-  if (submitBtn) submitBtn.disabled = true;
+  const prevBtnHtml = submitBtn ? submitBtn.innerHTML : "";
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span>Registrazione...</span>`;
+  }
 
   try {
     const totalOdd = Number(appState.betSlip.reduce((acc, item) => acc * item.odd, 1).toFixed(2));
@@ -2723,10 +3046,6 @@ function placeBetSlip() {
     const matchdayLabel = refMatch
       ? `${primaryMatchday}ª Giornata · ${refMatch.isHome ? "Oppidum vs " + refMatch.opponent : refMatch.opponent + " vs Oppidum"}`
       : `${primaryMatchday}ª Giornata`;
-
-    user.credits -= stake;
-    user.totalStaked = (user.totalStaked || 0) + stake;
-    saveUsers(users, true);
 
     const slips = getBetSlips();
     slips.unshift({
@@ -2743,17 +3062,36 @@ function placeBetSlip() {
       potentialPayout,
       status: "open"
     });
-    saveBetSlips(slips, false);
+
+    const recomputedUsers = recomputeAllUsersFromSlips(users, slips);
+    saveUsers(recomputedUsers, true);
+    saveBetSlips(slips, true);
 
     appState.betSlip = [];
+    appState.draftStake = 10;
+    appState.resumeBetSlipAfterLogin = false;
+    saveDraftBetSlip();
     closeMobileBetSlip();
     renderAuthHeader();
     renderBettingTab();
     renderBetSlip();
     renderLeaderboardTab();
-    showToast(`Schedina registrata nella <strong>${primaryMatchday}ª Giornata</strong> per <strong>${esc(user.name)}</strong>.`);
+
+    const syncRes = await pushSharedStateToCloud({ timeoutMs: 5000 });
+    if (syncRes?.ok) {
+      showToast(`Schedina registrata e sincronizzata con tutta la squadra per <strong>${esc(user.name)}</strong>!`);
+    } else if (syncRes?.rateLimited) {
+      showToast(`Schedina salvata sul dispositivo per <strong>${esc(user.name)}</strong> (limite giornaliero del cloud gratuito raggiunto: si sincronizzerà automaticamente appena disponibile).`);
+    } else {
+      showToast(`Schedina salvata sul dispositivo per <strong>${esc(user.name)}</strong>: verrà sincronizzata automaticamente appena torna la connessione.`);
+    }
   } finally {
-    setTimeout(() => { isSubmittingSlip = false; }, 300);
+    isSubmittingSlip = false;
+    const liveBtn = document.getElementById("placeSlipBtn");
+    if (liveBtn) {
+      liveBtn.disabled = false;
+      if (prevBtnHtml) liveBtn.innerHTML = prevBtnHtml;
+    }
   }
 }
 
@@ -2878,6 +3216,16 @@ function renderLeaderboardTab() {
       headerLabel = mdSlips[0]?.matchdayLabel || `${md}ª Giornata`;
     }
 
+    const dayRecapHtml = mdMatch && mdMatch.status === "settled"
+      ? `
+        <div class="slip-day-recap">
+          ${Array.isArray(mdMatch.partials) && mdMatch.partials.length ? `<div><strong>Parziali:</strong> <span class="mono-num">${esc(mdMatch.partials.join(", "))}</span></div>` : ""}
+          ${mdMatch.scorerDetails ? `<div><strong>Marcatori Oppidum:</strong> ${esc(mdMatch.scorerDetails)}</div>` : ""}
+          ${formatMatchFoulsBreakdown(mdMatch) ? `<div><strong>Falli per giocatore:</strong> ${esc(formatMatchFoulsBreakdown(mdMatch))}</div>` : ""}
+        </div>
+      `
+      : "";
+
     if (!mdSlips.length) {
       return `
         <div class="slip-day-block">
@@ -2885,6 +3233,7 @@ function renderLeaderboardTab() {
             <h3 class="slip-day-title">${esc(headerLabel)}</h3>
             <span class="market-badge">0 schedine</span>
           </div>
+          ${dayRecapHtml}
           <div class="empty-state-box">
             <p>Nessuna scommessa registrata per questa giornata.</p>
             ${activeFilter !== "ALL"
@@ -2901,6 +3250,7 @@ function renderLeaderboardTab() {
           <h3 class="slip-day-title">${esc(headerLabel)}</h3>
           <span class="market-badge">${mdSlips.length} ${mdSlips.length === 1 ? "schedina" : "schedine"}</span>
         </div>
+        ${dayRecapHtml}
 
         <div class="slip-list">
           ${mdSlips.map(s => {
@@ -3061,8 +3411,9 @@ function renderSeasonCalendar() {
       const oppScore = isHome ? g.scoreHome : g.scoreAway;
       const rivScore = isHome ? g.scoreAway : g.scoreHome;
       const finalBadgeCls = oppScore > rivScore ? "badge-won" : oppScore < rivScore ? "badge-lost" : "badge-open";
+      const foulsStr = rep ? formatMatchFoulsBreakdown(rep) : "";
       const reportLine = rep
-        ? `<div class="cal-report-line">Parziali: <span class="mono-num">${esc((rep.partials || []).join(", "))}</span>${rep.scorerDetails ? ` · ${esc(rep.scorerDetails)}` : ""}</div>`
+        ? `<div class="cal-report-line">Parziali: <span class="mono-num">${esc((rep.partials || []).join(", "))}</span>${rep.scorerDetails ? ` · ${esc(rep.scorerDetails)}` : ""}</div>${foulsStr ? `<div class="cal-report-line"><strong>Falli:</strong> ${esc(foulsStr)}</div>` : ""}`
         : "";
       return `
         <div class="cal-match-row is-oppidum">
@@ -3135,8 +3486,9 @@ function renderSeasonCalendar() {
       const timeTxt = m.timeTbd ? "Orario da def." : m.time;
       const hasScore = m.scoreHome !== null && m.scoreAway !== null;
       const rep = isOpp && hasScore ? reportsAll[dayObj.day] : null;
+      const foulsStr = rep ? formatMatchFoulsBreakdown(rep) : "";
       const reportLine = rep
-        ? `<div class="cal-report-line">Parziali: <span class="mono-num">${esc((rep.partials || []).join(", "))}</span>${rep.scorerDetails ? ` · ${esc(rep.scorerDetails)}` : ""}</div>`
+        ? `<div class="cal-report-line">Parziali: <span class="mono-num">${esc((rep.partials || []).join(", "))}</span>${rep.scorerDetails ? ` · ${esc(rep.scorerDetails)}` : ""}</div>${foulsStr ? `<div class="cal-report-line"><strong>Falli:</strong> ${esc(foulsStr)}</div>` : ""}`
         : "";
       return `
         <div class="cal-match-row ${isOpp ? "is-oppidum" : ""}">
@@ -3271,72 +3623,492 @@ function renderRosterPlayerSections(playerStats) {
 }
 
 // ============================================================
-// 10. SINCRONIZZAZIONE CLOUD CONDIVISA (TUTTI VEDONO TUTTO)
+// 10. SINCRONIZZAZIONE CLOUD CHUNKED ATOMICA + MERGE CRDT
 // ============================================================
-async function pullSharedStateFromCloud() {
-  try {
-    const res = await fetch(CLOUD_SYNC_URL, { cache: "no-store" });
-    if (!res.ok) return;
-    const payload = await res.json();
-    const data = payload?.data;
-    if (!data) return;
+const CLOUD_STATUS_MAP = { o: "open", w: "won", l: "lost", v: "void" };
+const CLOUD_STATUS_REV_MAP = { open: "o", won: "w", lost: "l", void: "v" };
+let cloudSyncChain = Promise.resolve();
+let lastLoadedRemoteTs = 0;
+let lastCloudPullMs = 0;
+let lastCloudSyncTime = null;
 
-    const cloudRev = Number(data.stateRev || 0);
-    const hasSlips = Array.isArray(data.slips) && data.slips.length > 0;
-    // Ignora payload stantii pre-Giornata-1 privi di schedine
-    if (cloudRev < CLOUD_STATE_REV && !hasSlips) return;
+function toBase64Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin);
+}
 
-    const cloudMs = data.updatedAt ? new Date(data.updatedAt).getTime() : 0;
-    const localUpdatedRaw = localStorage.getItem(STORAGE_KEYS.STATE_UPDATED_AT);
-    const localMs = localUpdatedRaw ? new Date(localUpdatedRaw).getTime() : 0;
-    if (localMs > 0 && cloudMs > 0 && cloudMs < localMs) return;
+function fromBase64Utf8(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
 
-    if (Array.isArray(data.users) && data.users.length) {
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(data.users));
+function encodeCompactCloudState(users, slips) {
+  const compactUsers = (Array.isArray(users) ? users : []).map(u => [u.id, u.name]);
+  const compactSlips = (Array.isArray(slips) ? slips : []).map(s => {
+    const epochSec = s.placedAtIso ? Math.floor(new Date(s.placedAtIso).getTime() / 1000) : 0;
+    const stChar = CLOUD_STATUS_REV_MAP[s.status] || "o";
+    const settledVal = s.settledPayout !== undefined ? Number(s.settledPayout) : -1;
+    const isSeed = (!!s.isSeedSlip || SEED_SLIP_IDS.has(s.id)) ? 1 : 0;
+    const compactPicks = (Array.isArray(s.picks) ? s.picks : []).map(p => [
+      p.matchId || "",
+      p.marketKey || "",
+      p.label || "",
+      Number(p.odd || 1),
+      CLOUD_STATUS_REV_MAP[p.outcome] || "",
+      p.outcomeDetail || ""
+    ]);
+    return [
+      s.id,
+      s.userId,
+      s.userName,
+      Number(s.matchday || 1),
+      s.createdAt || "",
+      isNaN(epochSec) ? 0 : epochSec,
+      Number(s.stake || 0),
+      Number(s.totalOdd || 1),
+      Number(s.potentialPayout || 0),
+      stChar,
+      settledVal,
+      isSeed,
+      compactPicks
+    ];
+  });
+  return { v: CLOUD_STATE_REV, u: compactUsers, s: compactSlips };
+}
+
+function decodeCompactCloudState(compact) {
+  if (!compact || !Array.isArray(compact.u)) return null;
+  const matches = getSeasonMatches();
+  const matchById = new Map(matches.map(m => [m.id, m]));
+  const matchByDay = new Map(matches.map(m => [Number(m.matchday), m]));
+
+  const users = compact.u.map(row => ({
+    id: row[0],
+    name: row[1],
+    credits: STARTING_CREDITS,
+    wins: 0,
+    losses: 0,
+    totalStaked: 0,
+    totalWon: 0
+  }));
+
+  const slips = (Array.isArray(compact.s) ? compact.s : []).map(row => {
+    const [
+      id, userId, userName, matchday, createdAt, epochSec,
+      stake, totalOdd, potentialPayout, stChar, settledVal, isSeed, compactPicks
+    ] = row;
+    const md = Number(matchday || 1);
+    const refMatch = matchByDay.get(md);
+    const matchdayLabel = refMatch
+      ? `${md}ª Giornata · ${refMatch.isHome ? "OPPIDUM SPORT CAGLIARI vs " + refMatch.opponent : refMatch.opponent + " vs OPPIDUM SPORT CAGLIARI"}`
+      : `${md}ª Giornata`;
+    const picks = (Array.isArray(compactPicks) ? compactPicks : []).map(pr => {
+      const [matchId, marketKey, label, odd, outChar, outDetail] = pr;
+      const mObj = matchById.get(matchId) || refMatch;
+      const matchTitle = mObj
+        ? `${mObj.matchday}ª Giornata: ${mObj.isHome ? "Oppidum vs " + mObj.opponent : mObj.opponent + " vs Oppidum"}`
+        : `${md}ª Giornata`;
+      const pick = {
+        matchId,
+        matchday: mObj?.matchday || md,
+        matchTitle,
+        marketKey,
+        label,
+        odd: Number(odd || 1)
+      };
+      if (outChar && CLOUD_STATUS_MAP[outChar]) {
+        pick.outcome = CLOUD_STATUS_MAP[outChar];
+        pick.outcomeDetail = outDetail || "";
+      }
+      return pick;
+    });
+
+    const slip = {
+      id,
+      userId,
+      userName,
+      matchday: md,
+      matchdayLabel,
+      createdAt: createdAt || "",
+      picks,
+      stake: Number(stake || 0),
+      totalOdd: Number(totalOdd || 1),
+      potentialPayout: Number(potentialPayout || 0),
+      status: CLOUD_STATUS_MAP[stChar] || "open"
+    };
+    if (epochSec && Number(epochSec) > 0) {
+      slip.placedAtIso = new Date(Number(epochSec) * 1000).toISOString();
     }
-    if (hasSlips) {
-      localStorage.setItem(STORAGE_KEYS.BETS, JSON.stringify(data.slips));
+    if (settledVal !== undefined && settledVal >= 0) {
+      slip.settledPayout = Number(settledVal);
     }
-    if (data.updatedAt) {
-      localStorage.setItem(STORAGE_KEYS.STATE_UPDATED_AT, data.updatedAt);
+    if (isSeed || SEED_SLIP_IDS.has(id)) {
+      slip.isSeedSlip = true;
     }
-    settleOpenBetsForSettledMatches({ syncCloud: true });
-    renderAuthHeader();
-    renderLeaderboardTab();
-  } catch (e) {
-    // Fallback silenzioso su storage locale se offline
+    return slip;
+  });
+
+  return { users: recomputeAllUsersFromSlips(users, slips), slips };
+}
+
+function mergeCloudStates(localUsers, localSlips, remoteUsers, remoteSlips) {
+  const userByNorm = new Map();
+  const idRemap = new Map();
+
+  // Prima inserisce gli utenti remoti (gli ID remoti diventano canonici)
+  (Array.isArray(remoteUsers) ? remoteUsers : []).forEach(u => {
+    if (!u || !u.name) return;
+    const norm = normUserName(u.name);
+    if (!userByNorm.has(norm)) {
+      userByNorm.set(norm, { ...u });
+    }
+  });
+
+  // Poi unisce gli utenti locali, rimappando eventuali ID duplicati per lo stesso nome
+  (Array.isArray(localUsers) ? localUsers : []).forEach(u => {
+    if (!u || !u.name) return;
+    const norm = normUserName(u.name);
+    if (userByNorm.has(norm)) {
+      const canonical = userByNorm.get(norm);
+      if (u.id !== canonical.id) {
+        idRemap.set(u.id, canonical.id);
+      }
+    } else {
+      userByNorm.set(norm, { ...u });
+    }
+  });
+
+  const mergedUsersList = Array.from(userByNorm.values());
+  const slipById = new Map();
+
+  const normalizeSlip = (s) => {
+    if (!s || !s.id) return null;
+    const copy = { ...s };
+    if (copy.userId && idRemap.has(copy.userId)) {
+      copy.userId = idRemap.get(copy.userId);
+    }
+    if (SEED_SLIP_IDS.has(copy.id)) {
+      copy.isSeedSlip = true;
+    }
+    return copy;
+  };
+
+  (Array.isArray(remoteSlips) ? remoteSlips : []).forEach(s => {
+    const ns = normalizeSlip(s);
+    if (ns) slipById.set(ns.id, ns);
+  });
+
+  (Array.isArray(localSlips) ? localSlips : []).forEach(s => {
+    const ns = normalizeSlip(s);
+    if (!ns) return;
+    if (!slipById.has(ns.id)) {
+      slipById.set(ns.id, ns);
+    } else {
+      const existing = slipById.get(ns.id);
+      // Preferisce sempre la versione già refertata rispetto a "open"
+      if (existing.status === "open" && ns.status !== "open") {
+        slipById.set(ns.id, ns);
+      }
+    }
+  });
+
+  const mergedSlips = Array.from(slipById.values()).sort((a, b) => {
+    const ta = a.placedAtIso ? new Date(a.placedAtIso).getTime() : 0;
+    const tb = b.placedAtIso ? new Date(b.placedAtIso).getTime() : 0;
+    return tb - ta;
+  });
+
+  const recomputedUsers = recomputeAllUsersFromSlips(mergedUsersList, mergedSlips);
+  return { users: recomputedUsers, slips: mergedSlips, idRemap };
+}
+
+function updateSyncStatusUi(stateText) {
+  const el = document.getElementById("cloudSyncStatus");
+  if (!el) return;
+  if (stateText) {
+    el.textContent = stateText;
+    return;
+  }
+  if (safeStorageGet(STORAGE_KEYS.PENDING_SYNC) === "1") {
+    el.textContent = "In attesa di sync";
+  } else if (lastCloudSyncTime) {
+    el.textContent = `Aggiornato ${lastCloudSyncTime}`;
+  } else {
+    el.textContent = "Sync cloud attivo";
   }
 }
 
-async function pushSharedStateToCloud() {
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 5000) {
+  if (typeof AbortController === "undefined") {
+    return fetch(url, opts);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const users = getUsers();
-    const slips = getBetSlips();
-    const updatedAt = new Date().toISOString();
-    let data = {
-      stateRev: CLOUD_STATE_REV,
-      users,
-      slips,
-      updatedAt
-    };
-    // api.restful-api.dev applica un limite di ~1KB su data: ripiega sulla sola classifica utenti se supera 920B
-    if (JSON.stringify(data).length > 920) {
-      data = {
-        stateRev: CLOUD_STATE_REV,
-        users,
-        slips: [],
-        updatedAt
-      };
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchRemoteCloudPayload({ timeoutMs = 5000, force = false } = {}) {
+  const url = `${CLOUD_SYNC_URL}?_t=${Date.now()}`;
+  const res = await fetchWithTimeout(url, { cache: "no-store", headers: { Accept: "application/json" } }, timeoutMs);
+  if (res.status === 429 || res.status === 405) {
+    return { rateLimited: true, status: res.status };
+  }
+  if (!res.ok) {
+    return { error: true, status: res.status };
+  }
+  const payload = await res.json();
+  const data = payload?.data;
+  if (!data) return null;
+
+  // Formato chunked v3
+  if (Array.isArray(data.c) && data.c.length > 0) {
+    const remoteTs = Number(data.t || 0);
+    if (!force && remoteTs > 0 && remoteTs === lastLoadedRemoteTs) {
+      return { unchanged: true, t: remoteTs };
     }
-    await fetch(CLOUD_SYNC_URL, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: "oppidum-bet-state",
-        data
-      })
-    });
-  } catch (e) {}
+    const batchUrl = `${CLOUD_API_BASE}?${data.c.map(id => `id=${encodeURIComponent(id)}`).join("&")}`;
+    const batchRes = await fetchWithTimeout(batchUrl, { cache: "no-store", headers: { Accept: "application/json" } }, timeoutMs);
+    if (batchRes.status === 429 || batchRes.status === 405) {
+      return { rateLimited: true, status: batchRes.status };
+    }
+    if (!batchRes.ok) {
+      return { error: true, status: batchRes.status };
+    }
+    const items = await batchRes.json();
+    if (!Array.isArray(items)) return { error: true };
+    const byId = new Map(items.map(it => [it.id, it?.data?.p || ""]));
+    const parts = [];
+    for (const cid of data.c) {
+      if (!byId.has(cid)) return { error: true };
+      parts.push(byId.get(cid));
+    }
+    const decoded = decodeCompactCloudState(JSON.parse(fromBase64Utf8(parts.join(""))));
+    if (!decoded) return { error: true };
+    return {
+      stateRev: Number(data.stateRev || CLOUD_STATE_REV),
+      users: decoded.users,
+      slips: decoded.slips,
+      t: remoteTs,
+      updatedAt: remoteTs ? new Date(remoteTs).toISOString() : new Date().toISOString()
+    };
+  }
+
+  // Retrocompatibilità con formato non-chunked precedente
+  if (Array.isArray(data.users)) {
+    return {
+      stateRev: Number(data.stateRev || 0),
+      users: data.users,
+      slips: Array.isArray(data.slips) ? data.slips : [],
+      t: data.updatedAt ? new Date(data.updatedAt).getTime() : 0,
+      updatedAt: data.updatedAt || ""
+    };
+  }
+
+  return null;
+}
+
+async function writeChunkedCloudState(users, slips, timeoutMs = 5000) {
+  let workingSlips = Array.isArray(slips) ? [...slips] : [];
+  let b64 = toBase64Utf8(JSON.stringify(encodeCompactCloudState(users, workingSlips)));
+  const maxChars = CLOUD_CHUNK_SIZE * CLOUD_MAX_CHUNKS;
+
+  // Salvaguardia: se supera 24 chunk, mantiene tutti gli utenti e le schedine più recenti che entrano nel limite
+  while (b64.length > maxChars && workingSlips.length > 0) {
+    workingSlips = workingSlips.slice(0, Math.max(0, workingSlips.length - 1));
+    b64 = toBase64Utf8(JSON.stringify(encodeCompactCloudState(users, workingSlips)));
+  }
+
+  const chunks = [];
+  for (let i = 0; i < b64.length; i += CLOUD_CHUNK_SIZE) {
+    chunks.push(b64.slice(i, i + CLOUD_CHUNK_SIZE));
+  }
+
+  const chunkIds = [];
+  const results = await Promise.all(chunks.map(async (p, i) => {
+    const res = await fetchWithTimeout(CLOUD_API_BASE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ name: `ob_c${i}`, data: { p } })
+    }, timeoutMs);
+    if (!res.ok) {
+      return { ok: false, status: res.status };
+    }
+    const obj = await res.json();
+    return { ok: true, id: obj.id };
+  }));
+
+  for (const r of results) {
+    if (!r.ok) {
+      return { ok: false, status: r.status };
+    }
+    chunkIds.push(r.id);
+  }
+
+  const nowMs = Date.now();
+  const rootRes = await fetchWithTimeout(CLOUD_SYNC_URL, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      name: "oppidum-bet-state",
+      data: { stateRev: CLOUD_STATE_REV, c: chunkIds, t: nowMs }
+    })
+  }, timeoutMs);
+
+  if (!rootRes.ok) {
+    return { ok: false, status: rootRes.status };
+  }
+  return { ok: true, t: nowMs, chunkIds };
+}
+
+function syncWithCloud({ push = false, force = false, timeoutMs = 5000 } = {}) {
+  const run = async () => {
+    const now = Date.now();
+    if (!push && !force && lastCloudPullMs > 0 && (now - lastCloudPullMs) < 12000) {
+      return { ok: true, throttled: true };
+    }
+    lastCloudPullMs = now;
+    if (push) {
+      updateSyncStatusUi("Sincronizzazione...");
+    }
+
+    const localUsers = getUsers();
+    const localSlips = getBetSlips();
+    let remote = null;
+
+    try {
+      remote = await fetchRemoteCloudPayload({ timeoutMs, force: push || force });
+    } catch (e) {
+      remote = { error: true };
+    }
+
+    if (remote?.rateLimited) {
+      safeStorageSet(STORAGE_KEYS.PENDING_SYNC, "1");
+      updateSyncStatusUi("Limite cloud (50 req/24h) raggiunto · salvato in locale");
+      return { ok: false, rateLimited: true, status: remote.status };
+    }
+
+    let mergedUsers = recomputeAllUsersFromSlips(localUsers, localSlips);
+    let mergedSlips = localSlips;
+    let hasLocalMissingInRemote = false;
+
+    if (remote && !remote.error && !remote.unchanged) {
+      const cloudRev = Number(remote.stateRev || 0);
+      const hasRemoteSlips = Array.isArray(remote.slips) && remote.slips.length > 0;
+      const shouldMerge = cloudRev >= 2 || hasRemoteSlips;
+
+      if (shouldMerge) {
+        const remoteUserNorms = new Set((remote.users || []).map(u => normUserName(u.name)));
+        const remoteSlipIds = new Set((remote.slips || []).map(s => s.id));
+        const localHasNewUser = localUsers.some(u => !remoteUserNorms.has(normUserName(u.name)));
+        const localHasNewSlip = localSlips.some(s => !remoteSlipIds.has(s.id));
+        hasLocalMissingInRemote = localHasNewUser || localHasNewSlip;
+
+        const merged = mergeCloudStates(localUsers, localSlips, remote.users || [], remote.slips || []);
+        mergedUsers = merged.users;
+        mergedSlips = merged.slips;
+
+        const curId = safeStorageGet(STORAGE_KEYS.CURRENT_USER);
+        if (curId && merged.idRemap.has(curId)) {
+          safeStorageSet(STORAGE_KEYS.CURRENT_USER, merged.idRemap.get(curId));
+        }
+
+        safeStorageSet(STORAGE_KEYS.USERS, JSON.stringify(mergedUsers));
+        safeStorageSet(STORAGE_KEYS.BETS, JSON.stringify(mergedSlips));
+        safeStorageSet(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
+        if (remote.t) lastLoadedRemoteTs = Number(remote.t);
+
+        settleOpenBetsForSettledMatches({ syncCloud: false });
+        mergedUsers = getUsers();
+        mergedSlips = getBetSlips();
+      }
+    } else if (remote?.unchanged) {
+      lastCloudSyncTime = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+      if (!push && safeStorageGet(STORAGE_KEYS.PENDING_SYNC) !== "1") {
+        updateSyncStatusUi();
+        return { ok: true, unchanged: true };
+      }
+    }
+
+    const needsPush = push || safeStorageGet(STORAGE_KEYS.PENDING_SYNC) === "1" || hasLocalMissingInRemote;
+    let pushOk = !needsPush;
+
+    if (needsPush) {
+      try {
+        const wRes = await writeChunkedCloudState(mergedUsers, mergedSlips, timeoutMs);
+        if (wRes.ok) {
+          pushOk = true;
+          safeStorageRemove(STORAGE_KEYS.PENDING_SYNC);
+          lastLoadedRemoteTs = wRes.t;
+          lastCloudSyncTime = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+        } else {
+          safeStorageSet(STORAGE_KEYS.PENDING_SYNC, "1");
+          if (wRes.status === 429 || wRes.status === 405) {
+            updateSyncStatusUi("Limite cloud (50 req/24h) raggiunto · salvato in locale");
+            return { ok: false, pushed: false, rateLimited: true, status: wRes.status };
+          } else {
+            updateSyncStatusUi("Offline: sync in coda");
+          }
+          return { ok: false, pushed: false, status: wRes.status };
+        }
+      } catch (e) {
+        safeStorageSet(STORAGE_KEYS.PENDING_SYNC, "1");
+        updateSyncStatusUi("Offline: sync in coda");
+        return { ok: false, pushed: false };
+      }
+    } else if (remote && !remote.error) {
+      lastCloudSyncTime = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    updateSyncStatusUi();
+    renderAuthHeader();
+    renderLeaderboardTab();
+    const loginModal = document.getElementById("loginModal");
+    if (loginModal && loginModal.classList.contains("is-open")) {
+      renderQuickLoginUsersList();
+    }
+    return { ok: pushOk && !(remote?.error), pushed: needsPush && pushOk };
+  };
+
+  cloudSyncChain = cloudSyncChain.then(run, run);
+  return cloudSyncChain;
+}
+
+function pullSharedStateFromCloud(opts = {}) {
+  return syncWithCloud({ push: false, ...opts });
+}
+
+function pushSharedStateToCloud(opts = {}) {
+  return syncWithCloud({ push: true, ...opts });
+}
+
+async function manualRefreshCloud() {
+  const btn = document.getElementById("manualSyncBtn");
+  if (btn) btn.disabled = true;
+  updateSyncStatusUi("Aggiornamento...");
+  try {
+    const res = await pullSharedStateFromCloud({ force: true, timeoutMs: 5000 });
+    if (res?.ok) {
+      showToast("Classifica e schedine aggiornate dal cloud.");
+    } else if (res?.rateLimited) {
+      showToast("Limite richieste cloud raggiunto: mostrati i dati salvati sul dispositivo.");
+    } else {
+      showToast("Impossibile raggiungere il cloud ora: mostrati i dati salvati sul dispositivo.");
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 // ---------- TEMA CHIARO / SCURO (DEFAULT DISPOSITIVO) ----------
@@ -3347,10 +4119,8 @@ function getSystemTheme() {
 }
 
 function getEffectiveTheme() {
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === "light" || saved === "dark") return saved;
-  } catch (e) {}
+  const saved = safeStorageGet(THEME_STORAGE_KEY);
+  if (saved === "light" || saved === "dark") return saved;
   return getSystemTheme();
 }
 
@@ -3373,9 +4143,7 @@ function applyTheme(theme) {
 function toggleTheme() {
   const current = document.documentElement.getAttribute("data-theme") || getEffectiveTheme();
   const next = current === "dark" ? "light" : "dark";
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, next);
-  } catch (e) {}
+  safeStorageSet(THEME_STORAGE_KEY, next);
   applyTheme(next);
 }
 
@@ -3384,10 +4152,8 @@ function initThemeSystem() {
   if (window.matchMedia) {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = e => {
-      try {
-        const saved = localStorage.getItem(THEME_STORAGE_KEY);
-        if (saved === "light" || saved === "dark") return;
-      } catch (err) {}
+      const saved = safeStorageGet(THEME_STORAGE_KEY);
+      if (saved === "light" || saved === "dark") return;
       applyTheme(e.matches ? "dark" : "light");
     };
     if (typeof mq.addEventListener === "function") {
@@ -3419,18 +4185,32 @@ window.addEventListener("DOMContentLoaded", () => {
   initThemeSystem();
   initConnectivityBanner();
   settleOpenBetsForSettledMatches({ syncCloud: false });
+  loadDraftBetSlip();
   renderAuthHeader();
   renderBettingTab();
   renderBetSlip();
   renderLeaderboardTab();
   renderRosterAndPresenzeTab();
+  updateSyncStatusUi();
   try {
     const urlTab = new URLSearchParams(window.location.search).get("tab");
     if (urlTab && ["betting", "leaderboard", "roster"].includes(urlTab)) {
       switchTab(urlTab, { syncUrl: false, scroll: false });
     }
   } catch (e) {}
-  pullSharedStateFromCloud();
-  // Aggiorna automaticamente classifica e schedine ogni 20 secondi
-  setInterval(pullSharedStateFromCloud, 20000);
+  pullSharedStateFromCloud({ force: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      pullSharedStateFromCloud();
+    }
+  });
+  // Polling leggero ogni 90s solo se scheda visibile e tab classifica aperta o sync in coda
+  setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    const isLeaderboardActive = document.getElementById("tab-leaderboard")?.classList.contains("active");
+    const hasPending = safeStorageGet(STORAGE_KEYS.PENDING_SYNC) === "1";
+    if (isLeaderboardActive || hasPending) {
+      pullSharedStateFromCloud();
+    }
+  }, 90000);
 });
