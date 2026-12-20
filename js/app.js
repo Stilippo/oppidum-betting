@@ -18,11 +18,8 @@ const STORAGE_KEYS = {
   PENDING_SYNC: "oppidum_season_pending_sync_v18"
 };
 
-const CLOUD_API_BASE = "https://api.restful-api.dev/objects";
-const CLOUD_SYNC_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a1ef0b06e131f8";
-const CLOUD_STATE_REV = 3;
-const CLOUD_CHUNK_SIZE = 750;
-const CLOUD_MAX_CHUNKS = 24;
+const SUPABASE_URL = "https://goktljwlqqojkneculiv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bcMZ8ibbQbE7zY82Rk1C2Q_IkCYiiKi";
 const STARTING_CREDITS = 100;
 const MIN_VALID_ODD = 1.08; // Esclude quote troppo vicine a 1.00 (< 1.08)
 
@@ -3077,11 +3074,9 @@ async function placeBetSlip() {
     renderBetSlip();
     renderLeaderboardTab();
 
-    const syncRes = await pushSharedStateToCloud({ timeoutMs: 5000 });
+    const syncRes = await pushSharedStateToCloud({ timeoutMs: 6000 });
     if (syncRes?.ok) {
       showToast(`Schedina registrata e sincronizzata con tutta la squadra per <strong>${esc(user.name)}</strong>!`);
-    } else if (syncRes?.rateLimited) {
-      showToast(`Schedina salvata sul dispositivo per <strong>${esc(user.name)}</strong> (limite giornaliero del cloud gratuito raggiunto: si sincronizzerà automaticamente appena disponibile).`);
     } else {
       showToast(`Schedina salvata sul dispositivo per <strong>${esc(user.name)}</strong>: verrà sincronizzata automaticamente appena torna la connessione.`);
     }
@@ -3623,140 +3618,68 @@ function renderRosterPlayerSections(playerStats) {
 }
 
 // ============================================================
-// 10. SINCRONIZZAZIONE CLOUD CHUNKED ATOMICA + MERGE CRDT
+// 10. SINCRONIZZAZIONE CLOUD SUPABASE (POSTGREST + MERGE CRDT)
 // ============================================================
-const CLOUD_STATUS_MAP = { o: "open", w: "won", l: "lost", v: "void" };
-const CLOUD_STATUS_REV_MAP = { open: "o", won: "w", lost: "l", void: "v" };
 let cloudSyncChain = Promise.resolve();
-let lastLoadedRemoteTs = 0;
 let lastCloudPullMs = 0;
 let lastCloudSyncTime = null;
 
-function toBase64Utf8(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) {
-    bin += String.fromCharCode(bytes[i]);
+function getSupabaseHeaders(extra = {}) {
+  const h = {
+    apikey: SUPABASE_PUBLISHABLE_KEY,
+    Accept: "application/json",
+    ...extra
+  };
+  if (SUPABASE_PUBLISHABLE_KEY.startsWith("eyJ")) {
+    h.Authorization = `Bearer ${SUPABASE_PUBLISHABLE_KEY}`;
   }
-  return btoa(bin);
+  return h;
 }
 
-function fromBase64Utf8(b64) {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i);
+function dbRowToSlip(row) {
+  if (!row || !row.id) return null;
+  const slip = {
+    id: row.id,
+    userId: row.user_id,
+    userName: row.user_name,
+    matchday: Number(row.matchday || 1),
+    matchdayLabel: row.matchday_label || `${Number(row.matchday || 1)}ª Giornata`,
+    createdAt: row.created_at_label || "",
+    picks: Array.isArray(row.picks) ? row.picks : [],
+    stake: Number(row.stake || 0),
+    totalOdd: Number(row.total_odd || 1),
+    potentialPayout: Number(row.potential_payout || 0),
+    status: row.status || "open"
+  };
+  if (row.placed_at) slip.placedAtIso = row.placed_at;
+  if (row.settled_payout !== null && row.settled_payout !== undefined) {
+    slip.settledPayout = Number(row.settled_payout);
   }
-  return new TextDecoder().decode(bytes);
+  if (row.settled_at) slip.settledAt = row.settled_at;
+  if (row.is_seed_slip || SEED_SLIP_IDS.has(row.id)) {
+    slip.isSeedSlip = true;
+  }
+  return slip;
 }
 
-function encodeCompactCloudState(users, slips) {
-  const compactUsers = (Array.isArray(users) ? users : []).map(u => [u.id, u.name]);
-  const compactSlips = (Array.isArray(slips) ? slips : []).map(s => {
-    const epochSec = s.placedAtIso ? Math.floor(new Date(s.placedAtIso).getTime() / 1000) : 0;
-    const stChar = CLOUD_STATUS_REV_MAP[s.status] || "o";
-    const settledVal = s.settledPayout !== undefined ? Number(s.settledPayout) : -1;
-    const isSeed = (!!s.isSeedSlip || SEED_SLIP_IDS.has(s.id)) ? 1 : 0;
-    const compactPicks = (Array.isArray(s.picks) ? s.picks : []).map(p => [
-      p.matchId || "",
-      p.marketKey || "",
-      p.label || "",
-      Number(p.odd || 1),
-      CLOUD_STATUS_REV_MAP[p.outcome] || "",
-      p.outcomeDetail || ""
-    ]);
-    return [
-      s.id,
-      s.userId,
-      s.userName,
-      Number(s.matchday || 1),
-      s.createdAt || "",
-      isNaN(epochSec) ? 0 : epochSec,
-      Number(s.stake || 0),
-      Number(s.totalOdd || 1),
-      Number(s.potentialPayout || 0),
-      stChar,
-      settledVal,
-      isSeed,
-      compactPicks
-    ];
-  });
-  return { v: CLOUD_STATE_REV, u: compactUsers, s: compactSlips };
-}
-
-function decodeCompactCloudState(compact) {
-  if (!compact || !Array.isArray(compact.u)) return null;
-  const matches = getSeasonMatches();
-  const matchById = new Map(matches.map(m => [m.id, m]));
-  const matchByDay = new Map(matches.map(m => [Number(m.matchday), m]));
-
-  const users = compact.u.map(row => ({
-    id: row[0],
-    name: row[1],
-    credits: STARTING_CREDITS,
-    wins: 0,
-    losses: 0,
-    totalStaked: 0,
-    totalWon: 0
-  }));
-
-  const slips = (Array.isArray(compact.s) ? compact.s : []).map(row => {
-    const [
-      id, userId, userName, matchday, createdAt, epochSec,
-      stake, totalOdd, potentialPayout, stChar, settledVal, isSeed, compactPicks
-    ] = row;
-    const md = Number(matchday || 1);
-    const refMatch = matchByDay.get(md);
-    const matchdayLabel = refMatch
-      ? `${md}ª Giornata · ${refMatch.isHome ? "OPPIDUM SPORT CAGLIARI vs " + refMatch.opponent : refMatch.opponent + " vs OPPIDUM SPORT CAGLIARI"}`
-      : `${md}ª Giornata`;
-    const picks = (Array.isArray(compactPicks) ? compactPicks : []).map(pr => {
-      const [matchId, marketKey, label, odd, outChar, outDetail] = pr;
-      const mObj = matchById.get(matchId) || refMatch;
-      const matchTitle = mObj
-        ? `${mObj.matchday}ª Giornata: ${mObj.isHome ? "Oppidum vs " + mObj.opponent : mObj.opponent + " vs Oppidum"}`
-        : `${md}ª Giornata`;
-      const pick = {
-        matchId,
-        matchday: mObj?.matchday || md,
-        matchTitle,
-        marketKey,
-        label,
-        odd: Number(odd || 1)
-      };
-      if (outChar && CLOUD_STATUS_MAP[outChar]) {
-        pick.outcome = CLOUD_STATUS_MAP[outChar];
-        pick.outcomeDetail = outDetail || "";
-      }
-      return pick;
-    });
-
-    const slip = {
-      id,
-      userId,
-      userName,
-      matchday: md,
-      matchdayLabel,
-      createdAt: createdAt || "",
-      picks,
-      stake: Number(stake || 0),
-      totalOdd: Number(totalOdd || 1),
-      potentialPayout: Number(potentialPayout || 0),
-      status: CLOUD_STATUS_MAP[stChar] || "open"
-    };
-    if (epochSec && Number(epochSec) > 0) {
-      slip.placedAtIso = new Date(Number(epochSec) * 1000).toISOString();
-    }
-    if (settledVal !== undefined && settledVal >= 0) {
-      slip.settledPayout = Number(settledVal);
-    }
-    if (isSeed || SEED_SLIP_IDS.has(id)) {
-      slip.isSeedSlip = true;
-    }
-    return slip;
-  });
-
-  return { users: recomputeAllUsersFromSlips(users, slips), slips };
+function slipToDbRow(s, canonicalUserId = null) {
+  return {
+    id: s.id,
+    user_id: canonicalUserId || s.userId,
+    user_name: s.userName,
+    matchday: Number(s.matchday || 1),
+    matchday_label: s.matchdayLabel || `${Number(s.matchday || 1)}ª Giornata`,
+    placed_at: s.placedAtIso || new Date().toISOString(),
+    created_at_label: s.createdAt || "",
+    picks: Array.isArray(s.picks) ? s.picks : [],
+    stake: Math.max(1, Math.round(Number(s.stake || 1))),
+    total_odd: Number(Number(s.totalOdd || 1).toFixed(2)),
+    potential_payout: Math.max(1, Math.round(Number(s.potentialPayout || 1))),
+    settled_payout: s.settledPayout !== undefined && s.settledPayout !== null ? Math.round(Number(s.settledPayout)) : null,
+    settled_at: s.settledAt || null,
+    status: s.status || "open",
+    is_seed_slip: !!s.isSeedSlip || SEED_SLIP_IDS.has(s.id)
+  };
 }
 
 function mergeCloudStates(localUsers, localSlips, remoteUsers, remoteSlips) {
@@ -3838,15 +3761,15 @@ function updateSyncStatusUi(stateText) {
     return;
   }
   if (safeStorageGet(STORAGE_KEYS.PENDING_SYNC) === "1") {
-    el.textContent = "In attesa di sync";
+    el.textContent = "Offline: sync in coda";
   } else if (lastCloudSyncTime) {
-    el.textContent = `Aggiornato ${lastCloudSyncTime}`;
+    el.textContent = `Sincronizzato · ${lastCloudSyncTime}`;
   } else {
-    el.textContent = "Sync cloud attivo";
+    el.textContent = "Database cloud attivo";
   }
 }
 
-async function fetchWithTimeout(url, opts = {}, timeoutMs = 5000) {
+async function fetchWithTimeout(url, opts = {}, timeoutMs = 6000) {
   if (typeof AbortController === "undefined") {
     return fetch(url, opts);
   }
@@ -3859,123 +3782,160 @@ async function fetchWithTimeout(url, opts = {}, timeoutMs = 5000) {
   }
 }
 
-async function fetchRemoteCloudPayload({ timeoutMs = 5000, force = false } = {}) {
-  const url = `${CLOUD_SYNC_URL}?_t=${Date.now()}`;
-  const res = await fetchWithTimeout(url, { cache: "no-store", headers: { Accept: "application/json" } }, timeoutMs);
-  if (res.status === 429 || res.status === 405) {
-    return { rateLimited: true, status: res.status };
-  }
-  if (!res.ok) {
-    return { error: true, status: res.status };
-  }
-  const payload = await res.json();
-  const data = payload?.data;
-  if (!data) return null;
+async function fetchRemoteCloudPayload({ timeoutMs = 6000 } = {}) {
+  const headers = getSupabaseHeaders();
+  const [bRes, sRes] = await Promise.all([
+    fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/bettors?select=id,name,created_at&order=created_at.asc`,
+      { cache: "no-store", headers },
+      timeoutMs
+    ),
+    fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/bet_slips?select=*&order=placed_at.desc&limit=500`,
+      { cache: "no-store", headers },
+      timeoutMs
+    )
+  ]);
 
-  // Formato chunked v3
-  if (Array.isArray(data.c) && data.c.length > 0) {
-    const remoteTs = Number(data.t || 0);
-    if (!force && remoteTs > 0 && remoteTs === lastLoadedRemoteTs) {
-      return { unchanged: true, t: remoteTs };
-    }
-    const batchUrl = `${CLOUD_API_BASE}?${data.c.map(id => `id=${encodeURIComponent(id)}`).join("&")}`;
-    const batchRes = await fetchWithTimeout(batchUrl, { cache: "no-store", headers: { Accept: "application/json" } }, timeoutMs);
-    if (batchRes.status === 429 || batchRes.status === 405) {
-      return { rateLimited: true, status: batchRes.status };
-    }
-    if (!batchRes.ok) {
-      return { error: true, status: batchRes.status };
-    }
-    const items = await batchRes.json();
-    if (!Array.isArray(items)) return { error: true };
-    const byId = new Map(items.map(it => [it.id, it?.data?.p || ""]));
-    const parts = [];
-    for (const cid of data.c) {
-      if (!byId.has(cid)) return { error: true };
-      parts.push(byId.get(cid));
-    }
-    const decoded = decodeCompactCloudState(JSON.parse(fromBase64Utf8(parts.join(""))));
-    if (!decoded) return { error: true };
-    return {
-      stateRev: Number(data.stateRev || CLOUD_STATE_REV),
-      users: decoded.users,
-      slips: decoded.slips,
-      t: remoteTs,
-      updatedAt: remoteTs ? new Date(remoteTs).toISOString() : new Date().toISOString()
-    };
+  if (!bRes.ok || !sRes.ok) {
+    return { error: true, status: !bRes.ok ? bRes.status : sRes.status };
   }
 
-  // Retrocompatibilità con formato non-chunked precedente
-  if (Array.isArray(data.users)) {
-    return {
-      stateRev: Number(data.stateRev || 0),
-      users: data.users,
-      slips: Array.isArray(data.slips) ? data.slips : [],
-      t: data.updatedAt ? new Date(data.updatedAt).getTime() : 0,
-      updatedAt: data.updatedAt || ""
-    };
+  const bettorRows = await bRes.json();
+  const slipRows = await sRes.json();
+  if (!Array.isArray(bettorRows) || !Array.isArray(slipRows)) {
+    return { error: true };
   }
 
-  return null;
-}
-
-async function writeChunkedCloudState(users, slips, timeoutMs = 5000) {
-  let workingSlips = Array.isArray(slips) ? [...slips] : [];
-  let b64 = toBase64Utf8(JSON.stringify(encodeCompactCloudState(users, workingSlips)));
-  const maxChars = CLOUD_CHUNK_SIZE * CLOUD_MAX_CHUNKS;
-
-  // Salvaguardia: se supera 24 chunk, mantiene tutti gli utenti e le schedine più recenti che entrano nel limite
-  while (b64.length > maxChars && workingSlips.length > 0) {
-    workingSlips = workingSlips.slice(0, Math.max(0, workingSlips.length - 1));
-    b64 = toBase64Utf8(JSON.stringify(encodeCompactCloudState(users, workingSlips)));
-  }
-
-  const chunks = [];
-  for (let i = 0; i < b64.length; i += CLOUD_CHUNK_SIZE) {
-    chunks.push(b64.slice(i, i + CLOUD_CHUNK_SIZE));
-  }
-
-  const chunkIds = [];
-  const results = await Promise.all(chunks.map(async (p, i) => {
-    const res = await fetchWithTimeout(CLOUD_API_BASE, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ name: `ob_c${i}`, data: { p } })
-    }, timeoutMs);
-    if (!res.ok) {
-      return { ok: false, status: res.status };
-    }
-    const obj = await res.json();
-    return { ok: true, id: obj.id };
+  const users = bettorRows.map(r => ({
+    id: r.id,
+    name: r.name,
+    credits: STARTING_CREDITS,
+    wins: 0,
+    losses: 0,
+    totalStaked: 0,
+    totalWon: 0
   }));
-
-  for (const r of results) {
-    if (!r.ok) {
-      return { ok: false, status: r.status };
-    }
-    chunkIds.push(r.id);
-  }
-
-  const nowMs = Date.now();
-  const rootRes = await fetchWithTimeout(CLOUD_SYNC_URL, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      name: "oppidum-bet-state",
-      data: { stateRev: CLOUD_STATE_REV, c: chunkIds, t: nowMs }
-    })
-  }, timeoutMs);
-
-  if (!rootRes.ok) {
-    return { ok: false, status: rootRes.status };
-  }
-  return { ok: true, t: nowMs, chunkIds };
+  const slips = slipRows.map(dbRowToSlip).filter(Boolean);
+  return {
+    users: recomputeAllUsersFromSlips(users, slips),
+    slips
+  };
 }
 
-function syncWithCloud({ push = false, force = false, timeoutMs = 5000 } = {}) {
+async function pushChangesToSupabase(localUsers, localSlips, remoteUsers, remoteSlips, timeoutMs = 6000) {
+  const safeRemoteUsers = Array.isArray(remoteUsers) ? remoteUsers : [];
+  const safeRemoteSlips = Array.isArray(remoteSlips) ? remoteSlips : [];
+
+  const canonicalIdByNorm = new Map();
+  safeRemoteUsers.forEach(u => {
+    if (u && u.name) canonicalIdByNorm.set(normUserName(u.name), u.id);
+  });
+
+  // Step A: inserisci eventuali nuovi scommettitori locali non ancora presenti su Supabase
+  const missingUsers = (Array.isArray(localUsers) ? localUsers : []).filter(
+    u => u && u.name && !canonicalIdByNorm.has(normUserName(u.name))
+  );
+  let hadUserInsert = false;
+
+  if (missingUsers.length > 0) {
+    hadUserInsert = true;
+    const bInsertRes = await fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/bettors?on_conflict=name_norm`,
+      {
+        method: "POST",
+        headers: getSupabaseHeaders({
+          "Content-Type": "application/json",
+          Prefer: "resolution=ignore-duplicates,return=representation"
+        }),
+        body: JSON.stringify(missingUsers.map(u => ({ id: u.id, name: u.name })))
+      },
+      timeoutMs
+    );
+    if (!bInsertRes.ok) {
+      return { ok: false, status: bInsertRes.status };
+    }
+    // Rileggi gli ID canonici in caso di creazione simultanea dallo stesso nome su un altro telefono
+    const bFetchRes = await fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/bettors?select=id,name`,
+      { cache: "no-store", headers: getSupabaseHeaders() },
+      timeoutMs
+    );
+    if (!bFetchRes.ok) {
+      return { ok: false, status: bFetchRes.status };
+    }
+    const freshBettors = await bFetchRes.json();
+    if (Array.isArray(freshBettors)) {
+      freshBettors.forEach(r => {
+        if (r && r.name) canonicalIdByNorm.set(normUserName(r.name), r.id);
+      });
+    }
+  }
+
+  // Step B: inserisci eventuali nuove schedine locali non ancora presenti su Supabase
+  const remoteSlipById = new Map(safeRemoteSlips.map(s => [s.id, s]));
+  const missingSlips = (Array.isArray(localSlips) ? localSlips : []).filter(
+    s => s && s.id && !remoteSlipById.has(s.id)
+  );
+
+  if (missingSlips.length > 0) {
+    const rows = missingSlips.map(s => {
+      const canonicalUid = canonicalIdByNorm.get(normUserName(s.userName)) || s.userId;
+      return slipToDbRow(s, canonicalUid);
+    });
+    const sInsertRes = await fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/bet_slips?on_conflict=id`,
+      {
+        method: "POST",
+        headers: getSupabaseHeaders({
+          "Content-Type": "application/json",
+          Prefer: "resolution=ignore-duplicates,return=minimal"
+        }),
+        body: JSON.stringify(rows)
+      },
+      timeoutMs
+    );
+    if (!sInsertRes.ok) {
+      return { ok: false, status: sInsertRes.status };
+    }
+  }
+
+  // Step C: aggiorna eventuali schedine passate da "open" a refertate in locale
+  const settledUpdates = (Array.isArray(localSlips) ? localSlips : []).filter(s => {
+    const rs = s && remoteSlipById.get(s.id);
+    return rs && rs.status === "open" && s.status !== "open";
+  });
+
+  for (const s of settledUpdates) {
+    const patchRes = await fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/bet_slips?id=eq.${encodeURIComponent(s.id)}&status=eq.open`,
+      {
+        method: "PATCH",
+        headers: getSupabaseHeaders({
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        }),
+        body: JSON.stringify({
+          status: s.status,
+          settled_payout: s.settledPayout !== undefined && s.settledPayout !== null ? Math.round(Number(s.settledPayout)) : null,
+          settled_at: s.settledAt || new Date().toISOString(),
+          picks: Array.isArray(s.picks) ? s.picks : []
+        })
+      },
+      timeoutMs
+    );
+    if (!patchRes.ok) {
+      return { ok: false, status: patchRes.status };
+    }
+  }
+
+  return { ok: true, hadUserInsert, canonicalIdByNorm };
+}
+
+function syncWithCloud({ push = false, force = false, timeoutMs = 6000 } = {}) {
   const run = async () => {
     const now = Date.now();
-    if (!push && !force && lastCloudPullMs > 0 && (now - lastCloudPullMs) < 12000) {
+    if (!push && !force && lastCloudPullMs > 0 && (now - lastCloudPullMs) < 3000) {
       return { ok: true, throttled: true };
     }
     lastCloudPullMs = now;
@@ -3988,78 +3948,73 @@ function syncWithCloud({ push = false, force = false, timeoutMs = 5000 } = {}) {
     let remote = null;
 
     try {
-      remote = await fetchRemoteCloudPayload({ timeoutMs, force: push || force });
+      remote = await fetchRemoteCloudPayload({ timeoutMs });
     } catch (e) {
       remote = { error: true };
     }
 
-    if (remote?.rateLimited) {
-      safeStorageSet(STORAGE_KEYS.PENDING_SYNC, "1");
-      updateSyncStatusUi("Limite cloud (50 req/24h) raggiunto · salvato in locale");
-      return { ok: false, rateLimited: true, status: remote.status };
+    if (!remote || remote.error) {
+      if (push) {
+        safeStorageSet(STORAGE_KEYS.PENDING_SYNC, "1");
+      }
+      updateSyncStatusUi("Offline: sync in coda");
+      return { ok: false, status: remote?.status };
     }
 
-    let mergedUsers = recomputeAllUsersFromSlips(localUsers, localSlips);
-    let mergedSlips = localSlips;
-    let hasLocalMissingInRemote = false;
+    const remoteUserNorms = new Set((remote.users || []).map(u => normUserName(u.name)));
+    const remoteSlipById = new Map((remote.slips || []).map(s => [s.id, s]));
+    const localHasNewUser = localUsers.some(u => !remoteUserNorms.has(normUserName(u.name)));
+    const localHasNewSlip = localSlips.some(s => !remoteSlipById.has(s.id));
+    const hasSettlementDelta = localSlips.some(s => {
+      const rs = s && remoteSlipById.get(s.id);
+      return rs && rs.status === "open" && s.status !== "open";
+    });
 
-    if (remote && !remote.error && !remote.unchanged) {
-      const cloudRev = Number(remote.stateRev || 0);
-      const hasRemoteSlips = Array.isArray(remote.slips) && remote.slips.length > 0;
-      const shouldMerge = cloudRev >= 2 || hasRemoteSlips;
+    const merged = mergeCloudStates(localUsers, localSlips, remote.users || [], remote.slips || []);
+    let mergedUsers = merged.users;
+    let mergedSlips = merged.slips;
 
-      if (shouldMerge) {
-        const remoteUserNorms = new Set((remote.users || []).map(u => normUserName(u.name)));
-        const remoteSlipIds = new Set((remote.slips || []).map(s => s.id));
-        const localHasNewUser = localUsers.some(u => !remoteUserNorms.has(normUserName(u.name)));
-        const localHasNewSlip = localSlips.some(s => !remoteSlipIds.has(s.id));
-        hasLocalMissingInRemote = localHasNewUser || localHasNewSlip;
-
-        const merged = mergeCloudStates(localUsers, localSlips, remote.users || [], remote.slips || []);
-        mergedUsers = merged.users;
-        mergedSlips = merged.slips;
-
-        const curId = safeStorageGet(STORAGE_KEYS.CURRENT_USER);
-        if (curId && merged.idRemap.has(curId)) {
-          safeStorageSet(STORAGE_KEYS.CURRENT_USER, merged.idRemap.get(curId));
-        }
-
-        safeStorageSet(STORAGE_KEYS.USERS, JSON.stringify(mergedUsers));
-        safeStorageSet(STORAGE_KEYS.BETS, JSON.stringify(mergedSlips));
-        safeStorageSet(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
-        if (remote.t) lastLoadedRemoteTs = Number(remote.t);
-
-        settleOpenBetsForSettledMatches({ syncCloud: false });
-        mergedUsers = getUsers();
-        mergedSlips = getBetSlips();
-      }
-    } else if (remote?.unchanged) {
-      lastCloudSyncTime = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-      if (!push && safeStorageGet(STORAGE_KEYS.PENDING_SYNC) !== "1") {
-        updateSyncStatusUi();
-        return { ok: true, unchanged: true };
-      }
+    const curId = safeStorageGet(STORAGE_KEYS.CURRENT_USER);
+    if (curId && merged.idRemap.has(curId)) {
+      safeStorageSet(STORAGE_KEYS.CURRENT_USER, merged.idRemap.get(curId));
     }
 
-    const needsPush = push || safeStorageGet(STORAGE_KEYS.PENDING_SYNC) === "1" || hasLocalMissingInRemote;
+    safeStorageSet(STORAGE_KEYS.USERS, JSON.stringify(mergedUsers));
+    safeStorageSet(STORAGE_KEYS.BETS, JSON.stringify(mergedSlips));
+    safeStorageSet(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
+
+    const didSettle = settleOpenBetsForSettledMatches({ syncCloud: false });
+    if (didSettle) {
+      mergedUsers = getUsers();
+      mergedSlips = getBetSlips();
+    }
+
+    const needsPush = push || safeStorageGet(STORAGE_KEYS.PENDING_SYNC) === "1" || localHasNewUser || localHasNewSlip || hasSettlementDelta || didSettle;
     let pushOk = !needsPush;
 
     if (needsPush) {
       try {
-        const wRes = await writeChunkedCloudState(mergedUsers, mergedSlips, timeoutMs);
+        const wRes = await pushChangesToSupabase(mergedUsers, mergedSlips, remote.users || [], remote.slips || [], timeoutMs);
         if (wRes.ok) {
           pushOk = true;
           safeStorageRemove(STORAGE_KEYS.PENDING_SYNC);
-          lastLoadedRemoteTs = wRes.t;
+          if (wRes.hadUserInsert) {
+            const refreshed = await fetchRemoteCloudPayload({ timeoutMs });
+            if (refreshed && !refreshed.error) {
+              const finalMerged = mergeCloudStates(mergedUsers, mergedSlips, refreshed.users || [], refreshed.slips || []);
+              const activeId = safeStorageGet(STORAGE_KEYS.CURRENT_USER);
+              if (activeId && finalMerged.idRemap.has(activeId)) {
+                safeStorageSet(STORAGE_KEYS.CURRENT_USER, finalMerged.idRemap.get(activeId));
+              }
+              safeStorageSet(STORAGE_KEYS.USERS, JSON.stringify(finalMerged.users));
+              safeStorageSet(STORAGE_KEYS.BETS, JSON.stringify(finalMerged.slips));
+              safeStorageSet(STORAGE_KEYS.STATE_UPDATED_AT, new Date().toISOString());
+            }
+          }
           lastCloudSyncTime = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
         } else {
           safeStorageSet(STORAGE_KEYS.PENDING_SYNC, "1");
-          if (wRes.status === 429 || wRes.status === 405) {
-            updateSyncStatusUi("Limite cloud (50 req/24h) raggiunto · salvato in locale");
-            return { ok: false, pushed: false, rateLimited: true, status: wRes.status };
-          } else {
-            updateSyncStatusUi("Offline: sync in coda");
-          }
+          updateSyncStatusUi("Offline: sync in coda");
           return { ok: false, pushed: false, status: wRes.status };
         }
       } catch (e) {
@@ -4067,7 +4022,7 @@ function syncWithCloud({ push = false, force = false, timeoutMs = 5000 } = {}) {
         updateSyncStatusUi("Offline: sync in coda");
         return { ok: false, pushed: false };
       }
-    } else if (remote && !remote.error) {
+    } else {
       lastCloudSyncTime = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
     }
 
@@ -4078,7 +4033,7 @@ function syncWithCloud({ push = false, force = false, timeoutMs = 5000 } = {}) {
     if (loginModal && loginModal.classList.contains("is-open")) {
       renderQuickLoginUsersList();
     }
-    return { ok: pushOk && !(remote?.error), pushed: needsPush && pushOk };
+    return { ok: pushOk, pushed: needsPush && pushOk };
   };
 
   cloudSyncChain = cloudSyncChain.then(run, run);
@@ -4098,11 +4053,9 @@ async function manualRefreshCloud() {
   if (btn) btn.disabled = true;
   updateSyncStatusUi("Aggiornamento...");
   try {
-    const res = await pullSharedStateFromCloud({ force: true, timeoutMs: 5000 });
+    const res = await pullSharedStateFromCloud({ force: true, timeoutMs: 6000 });
     if (res?.ok) {
       showToast("Classifica e schedine aggiornate dal cloud.");
-    } else if (res?.rateLimited) {
-      showToast("Limite richieste cloud raggiunto: mostrati i dati salvati sul dispositivo.");
     } else {
       showToast("Impossibile raggiungere il cloud ora: mostrati i dati salvati sul dispositivo.");
     }
@@ -4204,13 +4157,10 @@ window.addEventListener("DOMContentLoaded", () => {
       pullSharedStateFromCloud();
     }
   });
-  // Polling leggero ogni 90s solo se scheda visibile e tab classifica aperta o sync in coda
+  // Polling reattivo ogni 20s quando la scheda è visibile (Supabase non ha il limite da 50 req/24h)
   setInterval(() => {
-    if (document.visibilityState !== "visible") return;
-    const isLeaderboardActive = document.getElementById("tab-leaderboard")?.classList.contains("active");
-    const hasPending = safeStorageGet(STORAGE_KEYS.PENDING_SYNC) === "1";
-    if (isLeaderboardActive || hasPending) {
+    if (document.visibilityState === "visible") {
       pullSharedStateFromCloud();
     }
-  }, 90000);
+  }, 20000);
 });
