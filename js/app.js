@@ -11,7 +11,7 @@ const STORAGE_KEYS = {
   CURRENT_USER: "oppidum_season_current_user_v18",
   CURRENT_USER_NAME: "oppidum_season_current_user_name_v18",
   BETS: "oppidum_season_bets_v18",
-  MATCHES: "oppidum_season_matches_v28",
+  MATCHES: "oppidum_season_matches_v29",
   APPEARANCES_REF: "oppidum_season_hist_apps_v18",
   STATE_UPDATED_AT: "oppidum_season_updated_at_v18",
   DRAFT_SLIP: "oppidum_season_draft_slip_v18",
@@ -156,9 +156,9 @@ const HISTORICAL_AI_REFERENCE = {
       leg: "Andata",
       matches: [
         { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "17:30", kickoffIso: "2026-12-19T17:30:00+01:00", venue: "Comunale, Dolianova (CA)", home: "R.N. CAGLIARI", away: "OPPIDUM SPORT CAGLIARI", scoreHome: 15, scoreAway: 12 },
-        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "18:30", kickoffIso: "2026-12-19T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "VILLA AURELIA S.C.", scoreHome: null, scoreAway: null },
-        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "20:30", kickoffIso: "2026-12-19T20:30:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "AQUADEMIA", scoreHome: null, scoreAway: null },
-        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "21:45", kickoffIso: "2026-12-19T21:45:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "CENTUMCELLAE PALLANUOTO", scoreHome: null, scoreAway: null },
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "18:30", kickoffIso: "2026-12-19T18:30:00+01:00", venue: "Zero9, Roma", home: "ZERO9 TEAM", away: "VILLA AURELIA S.C.", scoreHome: 18, scoreAway: 9 },
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "20:30", kickoffIso: "2026-12-19T20:30:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "ANACONDA PALLANUOTO", away: "AQUADEMIA", scoreHome: 13, scoreAway: 17 },
+        { dateLabel: "19 dic 2026", shortDate: "19 dic", time: "21:45", kickoffIso: "2026-12-19T21:45:00+01:00", venue: "Le Cupole (Acilia), Roma", home: "LAZIO PALLANUOTO", away: "CENTUMCELLAE PALLANUOTO", scoreHome: 9, scoreAway: 13 },
         { dateLabel: "24 feb 2027", shortDate: "24 feb", time: "19:30", kickoffIso: "2027-02-24T19:30:00+01:00", venue: "Babel, Roma", home: "BABEL", away: "ANTARES N e PN LATINA", scoreHome: null, scoreAway: null }
       ]
     },
@@ -920,12 +920,71 @@ function computeNewSeasonPlayerStats(matchesOverride = null) {
   });
 }
 
+function getPlayedGirone6Matches(matchesOverride = null) {
+  const results = [];
+  const seen = new Set();
+
+  (HISTORICAL_AI_REFERENCE.officialCalendar || []).forEach(dayObj => {
+    (dayObj.matches || []).forEach(m => {
+      if (m.scoreHome !== null && m.scoreHome !== undefined && m.scoreAway !== null && m.scoreAway !== undefined) {
+        const key = `g${dayObj.day}|${m.home}|${m.away}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          results.push({
+            day: dayObj.day,
+            home: m.home,
+            away: m.away,
+            scoreHome: Number(m.scoreHome),
+            scoreAway: Number(m.scoreAway)
+          });
+        }
+      }
+    });
+  });
+
+  let seasonMatches = [];
+  if (Array.isArray(matchesOverride)) {
+    seasonMatches = matchesOverride;
+  } else {
+    try {
+      const rawMatches = safeStorageGet(STORAGE_KEYS.MATCHES);
+      if (rawMatches) {
+        const parsedMatches = JSON.parse(rawMatches);
+        if (Array.isArray(parsedMatches)) {
+          seasonMatches = parsedMatches;
+        }
+      }
+    } catch (e) {}
+  }
+
+  const OPPIDUM = "OPPIDUM SPORT CAGLIARI";
+  seasonMatches.forEach(sm => {
+    if (!sm || sm.status !== "settled") return;
+    const home = sm.isHome ? OPPIDUM : sm.opponent;
+    const away = sm.isHome ? sm.opponent : OPPIDUM;
+    const key = `g${sm.matchday}|${home}|${away}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      results.push({
+        day: sm.matchday,
+        home,
+        away,
+        scoreHome: Number(sm.isHome ? (sm.scoreUs || 0) : (sm.scoreThem || 0)),
+        scoreAway: Number(sm.isHome ? (sm.scoreThem || 0) : (sm.scoreUs || 0))
+      });
+    }
+  });
+
+  return results;
+}
+
 function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05, presentPlayerIds = null, matchesOverride = null) {
   const refTeams = HISTORICAL_AI_REFERENCE.teamsStrength;
   const oppRef = refTeams[opponentName];
   const avgLeagueGoals = 11.5;
 
-  // Recupero partite già refertate della stagione 2026-27 per l'aggiornamento Bayesiano
+  // Recupero partite già refertate della stagione 2026-27 (Oppidum + tutto il Girone 6) per l'aggiornamento Bayesiano
+  const playedGironeMatches = getPlayedGirone6Matches(matchesOverride);
   let settledMatches = [];
   if (Array.isArray(matchesOverride)) {
     settledMatches = matchesOverride.filter(m => m.status === "settled");
@@ -972,13 +1031,41 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
   let lambdaOppidum = oppidumBaseAtk * boostOppidum;
   let lambdaOpponent = oppidumBaseConceded;
 
+  const oppPlayed = playedGironeMatches.filter(m => m.home === opponentName || m.away === opponentName);
+  let oppSeasonGf = 0;
+  let oppSeasonGa = 0;
+
   if (oppRef) {
-    let effOppGfPerMatch = oppRef.gf / 18;
-    let effOppGaPerMatch = oppRef.ga / 18;
-    const h2h = settledMatches.filter(m => m.opponent === opponentName);
-    if (h2h.length > 0) {
-      effOppGfPerMatch = (effOppGfPerMatch * 9 + h2h.reduce((s, m) => s + Number(m.scoreThem || 0), 0)) / (9 + h2h.length);
-      effOppGaPerMatch = (effOppGaPerMatch * 9 + h2h.reduce((s, m) => s + Number(m.scoreUs || 0), 0)) / (9 + h2h.length);
+    const priorOppGf = oppRef.gf / 18;
+    const priorOppGa = oppRef.ga / 18;
+    let effOppGfPerMatch = priorOppGf;
+    let effOppGaPerMatch = priorOppGa;
+    if (oppPlayed.length > 0) {
+      let sumImpliedOppAtk = 0;
+      let sumImpliedOppDef = 0;
+      oppPlayed.forEach(m => {
+        const oppWasHome = m.home === opponentName;
+        const otherTeam = oppWasHome ? m.away : m.home;
+        const goalsFor = oppWasHome ? m.scoreHome : m.scoreAway;
+        const goalsAgainst = oppWasHome ? m.scoreAway : m.scoreHome;
+        oppSeasonGf += goalsFor;
+        oppSeasonGa += goalsAgainst;
+        const otherRef = refTeams[otherTeam];
+        const otherAtk = otherRef ? (otherRef.gf / 18) / avgLeagueGoals : 1.0;
+        const otherDef = otherRef ? (otherRef.ga / 18) / avgLeagueGoals : 1.0;
+        const vAtk = oppWasHome ? 1.06 : 0.94;
+        const vDef = oppWasHome ? 0.94 : 1.06;
+        const impliedOppAtk = Math.max(5.5, Math.min(18.5, goalsFor / (Math.sqrt(otherDef) * vAtk)));
+        const impliedOppDef = Math.max(5.5, Math.min(18.5, goalsAgainst / (Math.sqrt(otherAtk) * vDef)));
+        sumImpliedOppAtk += impliedOppAtk;
+        sumImpliedOppDef += impliedOppDef;
+      });
+      const avgImpliedOppAtk = sumImpliedOppAtk / oppPlayed.length;
+      const avgImpliedOppDef = sumImpliedOppDef / oppPlayed.length;
+      const oppPriorStrength = 6.0;
+      const oppSeasonWeight = oppPlayed.length * 1.5;
+      effOppGfPerMatch = (priorOppGf * oppPriorStrength + avgImpliedOppAtk * oppSeasonWeight) / (oppPriorStrength + oppSeasonWeight);
+      effOppGaPerMatch = (priorOppGa * oppPriorStrength + avgImpliedOppDef * oppSeasonWeight) / (oppPriorStrength + oppSeasonWeight);
     }
     // Forza offensiva e permeabilità difensiva dell'avversario rispetto alla media del girone
     const rivalAtk = effOppGfPerMatch / avgLeagueGoals;
@@ -993,8 +1080,15 @@ function generateAiOddsForMatch(opponentName, isHome = true, boostOppidum = 1.05
 
   const totSettledGf = settledMatches.reduce((s, m) => s + Number(m.scoreUs || 0), 0);
   const totSettledGa = settledMatches.reduce((s, m) => s + Number(m.scoreThem || 0), 0);
-  const calibrationNote = settledMatches.length > 0
-    ? `Quote ricalibrate su ${settledMatches.length} ${settledMatches.length === 1 ? "gara" : "gare"} 2026–27 (${totSettledGf} GF / ${totSettledGa} GS)`
+  const calParts = [];
+  if (settledMatches.length > 0) {
+    calParts.push(`Oppidum ${totSettledGf} GF / ${totSettledGa} GS`);
+  }
+  if (oppPlayed.length > 0) {
+    calParts.push(`${opponentName} ${oppSeasonGf} GF / ${oppSeasonGa} GS`);
+  }
+  const calibrationNote = playedGironeMatches.length > 0
+    ? `Quote ricalibrate su ${playedGironeMatches.length} ${playedGironeMatches.length === 1 ? "gara" : "gare"} Girone 6 2026–27${calParts.length ? ` (${calParts.join(" · ")})` : ""}`
     : "";
 
   lambdaOppidum = Math.max(5.2, Math.min(15.5, lambdaOppidum));
@@ -1685,30 +1779,32 @@ function computeGirone6Table() {
     table[name] = { name, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
   });
 
-  const settled = getSeasonMatches().filter(m => m.status === "settled");
-  settled.forEach(m => {
-    const oppName = "OPPIDUM SPORT CAGLIARI";
-    const rivName = m.opponent;
-    if (!table[rivName]) {
-      table[rivName] = { name: rivName, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+  const playedMatches = getPlayedGirone6Matches(getSeasonMatches());
+  playedMatches.forEach(m => {
+    if (!table[m.home]) {
+      table[m.home] = { name: m.home, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
     }
-    const us = table[oppName];
-    const them = table[rivName];
-    const gUs = Number(m.scoreUs || 0);
-    const gThem = Number(m.scoreThem || 0);
+    if (!table[m.away]) {
+      table[m.away] = { name: m.away, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+    }
+    const homeTeam = table[m.home];
+    const awayTeam = table[m.away];
+    const gHome = Number(m.scoreHome || 0);
+    const gAway = Number(m.scoreAway || 0);
 
-    us.played++; them.played++;
-    us.gf += gUs; us.ga += gThem;
-    them.gf += gThem; them.ga += gUs;
+    homeTeam.played++; awayTeam.played++;
+    homeTeam.gf += gHome; homeTeam.ga += gAway;
+    awayTeam.gf += gAway; awayTeam.ga += gHome;
 
-    if (gUs > gThem) { us.w++; us.pts += 3; them.l++; }
-    else if (gUs < gThem) { them.w++; them.pts += 3; us.l++; }
-    else { us.d++; them.d++; us.pts += 1; them.pts += 1; }
+    if (gHome > gAway) { homeTeam.w++; homeTeam.pts += 3; awayTeam.l++; }
+    else if (gHome < gAway) { awayTeam.w++; awayTeam.pts += 3; homeTeam.l++; }
+    else { homeTeam.d++; awayTeam.d++; homeTeam.pts += 1; awayTeam.pts += 1; }
   });
 
   return Object.values(table).sort((a, b) => {
     if (b.pts !== a.pts) return b.pts - a.pts;
     if ((b.gf - b.ga) !== (a.gf - a.ga)) return (b.gf - b.ga) - (a.gf - a.ga);
+    if (b.gf !== a.gf) return b.gf - a.gf;
     return a.name.localeCompare(b.name);
   });
 }
@@ -3504,7 +3600,7 @@ function renderSeasonCalendar() {
                 : `<button type="button" class="btn btn-primary btn-sm" onclick="openMatchFromCalendar('match_g${dayObj.day}')">
                     <span>Quote ${isHome ? "Casa" : "Trasf."}</span>
                   </button>`
-              : `<span class="cal-status-pill mono-num">Girone 6</span>`
+              : `<span class="cal-status-pill mono-num">${hasScore ? "Finale" : "Girone 6"}</span>`
             }
           </div>
         </div>
